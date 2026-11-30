@@ -11,7 +11,12 @@ target: SeriousDlqin2yrs
 thin_col: thin_filer
 model_names: [lr, lgbm, xgb]
 # Model file names: models/{full_name}_v{model_version}.joblib  (e.g. models/xgboost_v1.0.joblib)
-model_version: "1.0"
+model_version: "2.0"
+# v2.0 (2026-11-29, team meeting 6): final model retrained with age-band reweighting
+# (Kamiran and Calders 2012, w = P(group) P(outcome) / P(group, outcome)) to close the age-band
+# Equalized Odds gap (v1.0: 0.121 > 0.10). v1.0 is kept as models/xgboost_v1.0.joblib and
+# reports/final_summary_v1.0.json for the before/after comparison.
+fairness_reweighting: {enabled: true, attribute: age_band}
 model_full_names: {lr: logistic_regression, lgbm: lightgbm, xgb: xgboost}
 feature_sets: [gmsc, alt, both]
 resampling: [none, class_weight, smote]

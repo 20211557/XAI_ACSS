@@ -51,7 +51,7 @@ flowchart LR
 
 - [Docker Desktop](https://www.docker.com/products/docker-desktop/) (Docker Compose v2.22 이상 포함)
 - 데이터: [data/README.md](data/README.md) 를 따라 `data/raw/cs-training.csv` (필수), `data/raw/german.data` (보조 모델용) 를 넣는다.
-  학습된 모델 `models/xgboost_v1.0.joblib` 과 보고서 `reports/` 는 레포에 포함되어 있어, 데이터 없이도 서비스는 실행된다.
+  학습된 모델 `models/xgboost_v2.0.joblib` (비교용 v1.0 도 보관) 과 보고서 `reports/` 는 레포에 포함되어 있어, 데이터 없이도 서비스는 실행된다.
   MLflow 실험 기록과 등록 모델도 스냅샷(`mlflow_seed/`)으로 포함되어 있다 (아래 1 참고).
 
 ### 1. 전체 서비스 실행
@@ -99,7 +99,7 @@ docker compose --profile dev run --rm dev python -m src.data
 # 대안 데이터 시뮬레이터: → data/processed/gmsc_sim.csv
 docker compose --profile dev run --rm dev python -m src.data.simulator
 
-# 모델 비교 → 단조 제약 → 최종 모델 (약 15~25분): models/xgboost_v1.0.joblib, reports/*.csv, final_summary.json
+# 모델 비교 → 단조 제약 → 최종 모델 (약 15~25분): models/xgboost_v2.0.joblib, reports/*.csv, final_summary.json
 docker compose --profile dev run --rm dev python -m src.models.train --stage all
 
 # 최종 모델을 Model Registry 에 등록: xai-credit-scoring, alias production + 태그 stage=Production (헌장 목표 미달이면 staging / Staging)
@@ -244,17 +244,19 @@ Swagger UI: http://localhost:8000/docs (요청 예시 포함). 응답의 `is_dum
 - `/recourse` 는 `src/explainer/recourse.py` (DiCE) 의 함수를 그대로 써서 배치 실행과 같은 규칙으로 찾는다. 같은 입력이면 같은 경로가 나온다 (시드 고정). `/recourse/summary` 의 `model_match` 가 false 면 거절자 수가 지금 배포 모델과 달라 `python -m src.explainer.recourse` 를 다시 돌려야 한다.
 - ANOVA 검증 정의(집단, 필터, 라벨)는 `configs/config.yaml` 의 `statistics.anova` 에서 바꿀 수 있다.
 
-## 모델 결과 (공식: 테스트 세트, 배포 모델 `models/xgboost_v1.0.joblib`)
+## 모델 결과 (공식: 테스트 세트, 배포 모델 `models/xgboost_v2.0.joblib`)
 
-XGBoost, 변수 21개, 불균형 처리 없음, 단조 제약 13개. train + validation 으로 학습하고 15% 테스트 세트에서 한 번만 평가. 95% 부트스트랩 구간.
+XGBoost, 변수 21개, 불균형 처리 없음, 단조 제약 13개, **연령대 가중치 재학습** (편향 완화, v2.0). train + validation 으로 학습하고 15% 테스트 세트에서 한 번만 평가. 95% 부트스트랩 구간. 완화 전 v1.0 은 `models/xgboost_v1.0.joblib`, `reports/final_summary_v1.0.json` 으로 보관한다.
 
-| 과제 목표 | 테스트 결과 |
-| --- | --- |
-| AUC ≥ 0.78 | 0.949 (0.944~0.953) |
-| KS ≥ 0.28 | 0.760 (0.745~0.776) |
-| 씬파일러 AUC 향상 ≥ +0.03 | +0.071 (+0.052~+0.092) |
-| PSI < 0.1 | 0.0004 |
-| 단조 제약으로 인한 AUC 손실 ≤ 0.01 | 0.0000 (validation) |
+| 과제 목표 | v2.0 (배포) | v1.0 (완화 전) |
+| --- | --- | --- |
+| AUC ≥ 0.78 | 0.946 (0.940~0.950) | 0.949 |
+| KS ≥ 0.28 | 0.745 (0.730~0.764) | 0.760 |
+| 씬파일러 AUC 향상 ≥ +0.03 | +0.078 (+0.058~+0.100) | +0.071 |
+| PSI < 0.1 | 0.0003 | 0.0004 |
+| 단조 제약으로 인한 AUC 손실 ≤ 0.01 | 0.0000 (validation) | 0.0000 |
+| 연령대 EO 격차 ≤ 0.10 | **0.025** | 0.121 (미달) |
+| 연령대 DI 0.8~1.25 | 0.912 | 0.832 |
 
 **이 수치는 낙관적이다.** 시뮬레이터가 테스트 세트를 포함한 모든 행에 실제 결과를 사용하며 (과제 예시와 같은 방식),
 과제 변수 각각이 단독으로 AUC 0.80~0.84 에 도달한다. 현실적인 기준은 GMSC 만 사용한 모델이다
@@ -271,7 +273,7 @@ XGBoost, 변수 21개, 불균형 처리 없음, 단조 제약 13개. train + val
 | `MLFLOW_WORKERS` / `MLFLOW_SERVER_ENABLE_JOB_EXECUTION` | `1` / `false` | MLflow 서버 워커 수와 GenAI 작업 실행. MLflow 3 기본값(4 / true)은 쉬고 있을 때도 약 2.2GB, 이 설정은 약 350MB |
 | `API_URL` | `http://localhost:8000` | 대시보드가 호출할 API 주소 (컨테이너에서는 `http://api:8000`) |
 | `MLFLOW_TRACKING_URI` | `http://localhost:5000` | MLflow 서버 주소 (컨테이너에서는 `http://mlflow:5000`). 학습 스크립트는 셸 환경 변수를 읽으며, 없거나 폴더 경로면 로컬 `mlruns/` |
-| `MODEL_NAME` / `MODEL_VERSION` | `xgboost` / `v1.0` | API 가 로드할 모델 → `models/xgboost_v1.0.joblib` |
+| `MODEL_NAME` / `MODEL_VERSION` | `xgboost` / `v2.0` | API 가 로드할 모델 → `models/xgboost_v2.0.joblib` (`v1.0` 은 완화 전 모델) |
 | `MODEL_DIR` / `DATA_DIR` / `REPORTS_DIR` | `models` / `data` / `reports` | 프로젝트 루트 기준 상대 경로 |
 | `CONFIG_PATH` | `configs/config.yaml` | 공통 설정 파일 (과제 임계값, XAI·공정성·통계) |
 | `LOG_LEVEL` | `INFO` | 로그 레벨 |
@@ -302,7 +304,7 @@ XGBoost, 변수 21개, 불균형 처리 없음, 단조 제약 13개. train + val
 ├── docs/                    # 실험 리포트 (experiment_report.pdf)
 ├── mlflow_data/             # MLflow 서버 DB·아티팩트 (docker 볼륨, git 미추적)
 ├── mlflow_seed/             # MLflow 스냅샷 (처음 시작할 때 빈 mlflow_data/ 로 복사)
-├── models/                  # 학습된 모델 ({algorithm}_v{version}.joblib, 예: xgboost_v1.0.joblib)
+├── models/                  # 학습된 모델 ({algorithm}_v{version}.joblib, 예: xgboost_v2.0.joblib)
 ├── notebooks/               # EDA·시뮬레이터·모델·점검 보고서 스크립트 (src/ 는 이것에 의존하지 않음)
 ├── reports/                 # 보고서(한국어·영어), figures/, 결과표, 조치 가능성 Excel, 팀 인계 파일
 ├── src/
@@ -356,7 +358,7 @@ XGBoost, 변수 21개, 불균형 처리 없음, 단조 제약 13개. train + val
 - `configs/actionability.yaml` 과 Excel: DiCE 가 바꿀 수 있는 변수(`dice_vary`), 방향, 단위, 허용 범위, 난이도, 단계당 개월. `spending_consistency` 의 단위, 난이도, 기간은 멘토 검토가 필요한 팀 가정이다.
 - 경로 목표: 점수 495 (`recourse_target_score`), 승인은 475 유지. 495 를 목표로 한 경로는 재학습해도 90.8% 가 승인을 유지한다.
 - **거절 사유:** 권장 불가 변수 (SHAP 1위·2위인 `regular_payment_count`, `app_login_frequency` 와 대출·신용한도 수, 부동산 담보대출 수), 불변 변수 (연령 등), 감소 불가 변수 (과거 연체 횟수) 는 조언이 아니라 "참고(변경 불가)" 로만 표시한다 (`configs/config.yaml` 의 `explainer.reference_only_classes`). 시간 의존 경로는 기다리는 기간으로 표현한다.
-- **공정성 (완화 방법 선정, 배포 모델 미적용):** 연령대 균등 기회(EO) 격차 0.121 (목표 0.10 미달) 을 가중치 재학습으로 0.025 까지 줄였다 (AUC 0.9492 → 0.9458). 연령대별 기준점 방식도 0.039 로 통과하지만, 결정에 나이를 직접 쓰고 test 의 승인자 부도율이 더 올라 (+0.04%p) 비교로만 남겼다. 가중치 재학습은 권장안이며 배포 모델 (v1.0) 에는 적용하지 않았다. [reports/fairness_report_ko.md](reports/fairness_report_ko.md) 참고.
+- **공정성 (v2.0 에 적용, 2026. 11. 26. 팀 회의):** 배포 모델 `xgboost_v2.0` 은 연령대 가중치 재학습으로 학습했다. 연령대 EO 격차가 0.121 (v1.0, 목표 0.10 미달) 에서 0.025 로 줄었다 (AUC 0.9492 → 0.9458). 연령대별 기준점 방식도 0.039 로 통과하지만 결정에 나이를 직접 써서 비교로만 남겼다. **v2.0 기준으로 다시 할 것:** DiCE 경로, `src.fairness.mitigation` (배포 모델이 이미 완화 모델이므로 '완화 전' 은 v1.0 이어야 함), SHAP, Two-way ANOVA. [reports/fairness_report_ko.md](reports/fairness_report_ko.md) 참고.
 - **DiCE 경로 (완료, 기간 결정은 미결):** `python -m src.explainer.recourse` 로 테스트 세트 거절자 2,941명에게 기간별 경로를 찾는다 (genetic, 변수 3개 이하, 목표 495, 소득이 오르면 부채비율을 다시 계산). 커버리지는 6개월 69.5%, 9개월 81.0%, 12개월 87.9%, 18개월 91.2%, 24개월 91.8% 로, 목표 90% 는 18개월부터 통과한다. 어느 기간이든 경로 소요 기간 중앙값은 5~6개월이다. 주 지표로 쓸 기간은 팀 결정이다. [reports/recourse_report_ko.md](reports/recourse_report_ko.md) 참고.
 - ANOVA (완료): 피처 그룹별 (η² 0.98, 통합 > 대안 > 전통) 과 알고리즘별 (통합 피처끼리 비교, 트리 모델이 LR 보다 AUC 0.002 높음) 모두 p < 0.05, Tukey HSD 수행. [reports/anova_report_ko.md](reports/anova_report_ko.md). 데이터: `reports/cv_fold_auc.csv`, [reports/anova_handoff_ko.md](reports/anova_handoff_ko.md).
 - 실제 성별 점검: `reports/german/oof_predictions.csv` ([reports/german_report_ko.md](reports/german_report_ko.md) 참고).
@@ -366,13 +368,13 @@ XGBoost, 변수 21개, 불균형 처리 없음, 단조 제약 13개. train + val
 - [reports/mlflow_schema_ko.md](reports/mlflow_schema_ko.md): 실험 (알고리즘별, final, audit), 지표 키, 입력 열 21개, 모델 불러오는 방법. 모든 모델 아티팩트에 signature 와 input example 이 있으며, 서빙 모델은 확률을 반환한다 (1번 열 = PD).
 - **Model Registry:** `python -m src.models.registry` 가 실험 `nextstep-final` 의 최신 `stage=final` 실행을 `xai-credit-scoring` 으로 등록한다. MLflow 3 에서 stage 는 deprecated 이므로 alias 를 쓴다. 헌장 목표(AUC, KS, 씬파일러 lift, PSI, 단조 손실)를 모두 충족하면 `production`, 하나라도 미달이면 `staging` 이며, `staging` 은 기존 `production` 버전을 바꾸지 않는다. 과제 문구("Production 또는 Staging 태그")에 맞춰 버전에 `stage` 태그(`Production` / `Staging`)도 붙이고, alias 가 새 버전으로 옮겨 가면 이전 버전은 `Archived` 가 된다. 같은 실행을 다시 등록하면 새 버전을 만들지 않는다. 설정은 `configs/train.yaml` 의 `mlflow.registry`, 불러오기는 `mlflow.pyfunc.load_model("models:/xai-credit-scoring@production")`.
 - MLflow 서버에 실험과 등록 모델을 남기려면 dev 컨테이너에서 학습과 등록 명령을 다시 실행한다 (위 실행 방법 2).
-- API 는 `MODEL_NAME` / `MODEL_VERSION` 으로 `models/xgboost_v1.0.joblib` 을 로드한다 (버전은 `configs/train.yaml`, `/health` 용으로 `reports/final_summary.json` 에도 있음). PD → 점수·등급·승인 변환은 `src/models/scoring.py` 를 사용한다.
+- API 는 `MODEL_NAME` / `MODEL_VERSION` 으로 `models/xgboost_v2.0.joblib` 을 로드한다 (버전은 `configs/train.yaml`, `/health` 용으로 `reports/final_summary.json` 에도 있음). PD → 점수·등급·승인 변환은 `src/models/scoring.py` 를 사용한다.
 
 ## 한계
 
 - **시뮬레이션 편향:** 과제 예시처럼 시뮬레이터가 테스트 세트를 포함한 모든 행에 타깃을 사용한다. GMSC 만 사용한 결과가 현실적인 기준이다.
 - **상관 규칙:** 과제 변수 5개는 관측 r = −0.32 로 보정된다 (체크리스트는 `df.corr()` 로 확인). 그래서 각각이 어떤 실제 신용 변수보다 강하다. r = −0.50 에서는 변수 간 0.60 상한을 지킬 수 없다.
-- **공정성:** 배포 모델의 연령대 EO 격차 (0.121) 는 목표 0.10 미달이며, 완화 모델 (가중치 재학습, 0.025) 은 비교용으로만 계산하고 배포하지 않았다. 성별은 시뮬레이션 값이고, EO 격차에는 신뢰구간이 없다. 재학습 시 기준점 근처 결정의 26.8% 가 뒤바뀐다.
+- **공정성:** 배포 모델 (v2.0, 가중치 재학습) 은 연령대 EO 목표를 통과한다 (0.025, v1.0 은 0.121). 성별은 시뮬레이션 값이고, EO 격차에는 신뢰구간이 없다. 재학습 시 기준점 근처 결정의 27.9% 가 뒤바뀐다 (v1.0: 26.8%).
 - **PSI** 는 같은 모집단의 무작위 표본을 비교하므로 구조적으로 0 에 가깝고, GMSC 에는 drift 검증용 날짜가 없다.
 - **과제의 씬파일러 규칙** (연체 컬럼 2개 이상 결측 또는 카드 이력 12개월 미만) 은 원본 GMSC 에서 0% 를 판정하므로 대리 기준을 사용한다 (`is_thin_filer_mission` 은 구현되어 있음, 데이터 보고서 참고).
 - 등급 기준, 승인 규칙, 경로 비용은 금융기관 값이 아닌 팀의 가정이다.

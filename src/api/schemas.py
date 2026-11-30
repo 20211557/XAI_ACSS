@@ -78,7 +78,7 @@ _REJECT_EXAMPLE = {
     "utility_payment_rate": 0.75,
     "telecom_tenure_months": 36,
     "insurance_paid_months": 17,
-    "spending_consistency": 68.0,
+    "spending_consistency": 55.0,  # v2.0 model: 68.0 scored 493 (approved) after age-band reweighting
     "regular_payment_count": 14,
     "app_login_frequency": 22,
 }

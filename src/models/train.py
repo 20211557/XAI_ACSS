@@ -377,11 +377,24 @@ def stage_final(train, val, test, cfg, fs, comparison, monotonic) -> dict:
     X_te, y_te = test[feats].astype(float), test[target].to_numpy()
     thin = test[thin_col].to_numpy() == 1
 
-    final_est = make_estimator(name, feats, res, cfg, y_tv, mono, calibrate).fit(X_tv, y_tv)
+    # Bias mitigation (v2.0): reweighting by protected group x outcome, fit on train+validation only.
+    # The same weights go to the GMSC-only reference model so the thin-filer lift compares like with like.
+    rw_cfg = cfg.get("fairness_reweighting") or {}
+    w_tv, rw_info = None, None
+    if rw_cfg.get("enabled"):
+        from src.fairness.data import protected_groups
+        from src.fairness.mitigation import reweighing_weights, weight_table
+        g_tv = protected_groups(tv)[rw_cfg["attribute"]]
+        w_tv = reweighing_weights(g_tv, y_tv)
+        rw_info = {"method": "reweighting (Kamiran and Calders 2012)", "attribute": rw_cfg["attribute"],
+                   "fit_on": "train+validation", "weights": weight_table(g_tv, y_tv, w_tv)}
+    fit_kw = {} if w_tv is None else {"model__sample_weight": w_tv}
+
+    final_est = make_estimator(name, feats, res, cfg, y_tv, mono, calibrate).fit(X_tv, y_tv, **fit_kw)
     p_te = final_est.predict_proba(X_te)[:, 1]
     p_tv = final_est.predict_proba(X_tv)[:, 1]
     mono_g = monotone_vector(fs["gmsc"], dropped) if mono else None
-    est_g = make_estimator(name, fs["gmsc"], res, cfg, y_tv, mono_g, calibrate).fit(tv[fs["gmsc"]].astype(float), y_tv)
+    est_g = make_estimator(name, fs["gmsc"], res, cfg, y_tv, mono_g, calibrate).fit(tv[fs["gmsc"]].astype(float), y_tv, **fit_kw)
     p_g = est_g.predict_proba(test[fs["gmsc"]].astype(float))[:, 1]
 
     scoring = load_scoring()
@@ -452,6 +465,7 @@ def stage_final(train, val, test, cfg, fs, comparison, monotonic) -> dict:
         "default_rate_approved": round(float(sc.loc[sc.approved == 1, "default"].mean()), 4),
         "default_rate_declined": round(float(sc.loc[sc.approved == 0, "default"].mean()), 4),
         "monotonic_violations": violations,
+        "fairness_mitigation": rw_info,
     }
     t = test_metrics
     summary["charter"] = {
@@ -470,6 +484,7 @@ def stage_final(train, val, test, cfg, fs, comparison, monotonic) -> dict:
         mlflow.log_params({"model": name, "feature_set": "both", "resampling": res, "calibrated": calibrate,
                            "dropped_constraints": ",".join(dropped) or "none", "seed": cfg["seed"],
                            "data_md5": data_md5(cfg), "model_version": cfg["model_version"],
+                           "fairness_reweighting": rw_info["attribute"] if rw_info else "none",
                            "model_file": str(mpath.relative_to(ROOT)),
                            **{f"hp_{k}": v for k, v in cfg["models"][name].items()}})
         mlflow.log_metrics({f"test_{k}": float(v) for k, v in t.items() if isinstance(v, (int, float))})
