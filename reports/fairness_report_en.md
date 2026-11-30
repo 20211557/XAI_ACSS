@@ -2,10 +2,12 @@
 
 > Educational use only. Not for real financial decisions. Gender is a simulated value, generated independent of default.
 
+> **v2.0 (2026-11-30):** the shipped model is `xgboost_v2.0`, trained with B (reweighting). Age-band EO gap 0.121 → 0.025, DI 0.832 → 0.912, AUC 0.9492 → 0.9458. Below, "before" is v1.0 and "after B" is the shipped model. `GET /fairness` reports v2.0.
+
 - Code: `src/fairness/` (metrics `metrics.py`, mitigation `mitigation.py`, inputs `data.py`). Tests: `tests/test_fairness_metrics.py`, `tests/test_fairness_mitigation.py`.
 - Run: `python -m src.fairness` (a few seconds), `python -m src.fairness.mitigation` (about 1 to 2 minutes, mostly retraining).
 - Figures: `reports/fairness/fairness_metrics.json`, `reports/fairness/mitigation.json`. API: `GET /fairness`, `GET /fairness/mitigation`.
-- Scope: decisions of the shipped model (`models/xgboost_v1.0.joblib`) on the **test set** (22,500 applicants). Approval = score 475 or higher (`configs/scoring.yaml`).
+- Scope: decisions of the model before mitigation (`models/xgboost_v1.0.joblib`) on the **test set** (22,500 applicants). Approval = score 475 or higher (`configs/scoring.yaml`).
 - Thresholds (mission checklist, `fairness` in `configs/config.yaml`): **DI ratio at least 0.8, Equalized Odds gap at most 0.10.**
 
 ## Summary
@@ -146,7 +148,7 @@ A does not change scores, so its AUC is the same.
 - **B passes with a wide margin** (0.025). It lowers the 55+ FPR from 0.269 to 0.178 and raises approvals at 20-34, closing the gap from both sides. In exchange, approvals of young defaulters also rise (FPR 0.149 to 0.191), so the overall default rate among approved rises by 0.03 points.
 - **B is adopted as the recommended method:** (1) its EO gap is smaller than A's (0.025 vs. 0.039), (2) it does not use a different cutoff per age at decision time, and (3) its rise in the default rate among approved is smaller than A's (+0.03 vs. +0.04 points). The cost is AUC -0.003.
 - A is kept as a comparison. It has no AUC loss, but it uses age directly in the decision, and its default-rate rule did not hold on the test set.
-- **It is not applied to the shipped model.** The API and the dashboard use the model before mitigation (`models/xgboost_v1.0.joblib`), so the "before" figures in this report are the service figures. Deploying B would require retraining, registering the model, and rebuilding the performance figures, SHAP plots and recourse paths, so it is left as a team decision.
+- **B is applied to the shipped model (v2.0, team meeting 2026-11-26).** The API and the dashboard use `models/xgboost_v2.0.joblib`, so the "after B" figures in this report are the service figures. `python -m src.fairness.mitigation` uses the kept v1.0 as "before" (`fairness.mitigation.baseline_model` in `configs/config.yaml`) and checks that the retrained B equals the shipped model (`matches_shipped_model`: true).
 
 ## 6. Limitations
 

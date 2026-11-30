@@ -2,10 +2,22 @@
 
 > 교육용으로만 사용합니다. 실제 금융 의사결정에 사용하지 마십시오. 대안 변수는 시뮬레이션 값입니다.
 
+> **v2.0 (2026. 11. 30.):** `reports/recourse/` 의 파일은 배포 모델 v2.0 (연령대 가중치 재학습) 기준으로 다시 계산했다. 거절자 2,953명 (씬파일러 425명). 아래 본문 수치는 v1.0 이다.
+>
+> | 기간 | v1.0 | v2.0 |
+> |---|---|---|
+> | 6개월 | 69.5% | 69.8% |
+> | 9개월 | 81.0% | 81.7% |
+> | 12개월 | 87.9% | 87.3% |
+> | 18개월 | 91.2% | 89.98% |
+> | 24개월 | 91.8% | 90.5% |
+>
+> 목표 90% 는 v2.0 에서 24개월에서만 통과한다. 18개월 경로의 재학습 후 승인 유지 확률 평균은 92.1% → 89.3%.
+
 - 코드: `src/explainer/recourse.py`. 테스트: `tests/test_recourse.py`. 설정: `configs/config.yaml`의 `explainer.recourse`.
 - 실행: `python -m src.explainer.recourse` (개발 컨테이너, 16코어에서 약 7분). 파일럿: `--limit 100`.
 - 수치: `reports/recourse/summary.json`, 신청자별 경로 `reports/recourse/paths_{6,9,12,18,24}m.csv`. MLflow: 실험 `nextstep-recourse`, 실행 `dice_horizons`.
-- 대상: 배포 모델 (`models/xgboost_v1.0.joblib`)이 **테스트 세트**에서 거절한 신청자 2,941명 (점수 475 미만). 그중 씬파일러 446명.
+- 대상: v1.0 모델 (`models/xgboost_v1.0.joblib`)이 **테스트 세트**에서 거절한 신청자 2,941명 (점수 475 미만). 그중 씬파일러 446명.
 - 경로 기준: 점수 **495 이상** (`configs/scoring.yaml`의 `recourse_target_score`), 바꾸는 변수 **3개 이하**, 기간 6 / 9 / 12 / 18 / 24개월. 헌장 목표: 커버리지 90% 이상.
 
 ## 요약

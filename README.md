@@ -239,8 +239,8 @@ Swagger UI: http://localhost:8000/docs (요청 예시 포함). 응답의 `is_dum
   대체되며, 원시 입력에는 학습 때와 같은 정제 규칙(특수코드 96/98, 소득 결측·0, 사용률 이상치)이 적용된다 (`src/models/predictor.py`).
 - 거절 사유의 `shap_contribution` 은 과제 예시처럼 승인 방향 기준이다 (음수 = 거절 쪽). 비교 기준은 학습 데이터 중앙값이다.
 - `/predict` 응답 시간은 약 0.03초다 (모델과 SHAP explainer 는 서버 시작 때 미리 불러온다).
-- **경로를 따라도 승인은 보장되지 않는다.** `approval_probability` 는 배포 모델 설정을 train+validation 의 80% 로 20번 다시 학습해, 18개월 경로 (test 거절자 2,682개) 를 몇 % 의 모델이 승인하는지 본 값이다 (경로 점수에 따른 증가 곡선, `python -m src.models.path_robustness`, 결과 `reports/recourse/approval_probability.json`). 평균 92.1%, 495~499점 경로 88.7%, 540점 이상 100%, 20번 모두 승인된 경로는 49.0%. 모델을 다시 학습하거나 경로를 다시 계산하면 이 명령도 다시 실행한다.
-- `/recourse` 의 기본 기간 18개월 (`api.recourse_default_horizon`) 은 경로 커버리지가 목표 90% 를 처음 넘는 기간이며, 대시보드는 이 기간으로 고정한다. 시간 의존 변수 (예: 건강보험 납부 개월수) 의 설명은 행동을 권하지 않고 기간만 말한다 (`configs/actionability.yaml` 규칙).
+- **경로를 따라도 승인은 보장되지 않는다.** `approval_probability` 는 배포 모델 설정을 (같은 연령대 가중치로) train+validation 의 80% 로 20번 다시 학습해, 18개월 경로 (test 거절자 2,657개) 를 몇 % 의 모델이 승인하는지 본 값이다 (경로 점수에 따른 증가 곡선, `python -m src.models.path_robustness`, 결과 `reports/recourse/approval_probability.json`). 평균 89.3%, 점수 495~499 경로는 84.9%, 540 이상은 99.9%, 20개 모델 모두 승인한 경로는 45.9% 다 (v1.0: 92.1%, 88.7%, 100%, 49.0%). 모델을 재학습하거나 경로를 다시 계산하면 다시 돌린다.
+- `/recourse` 의 기본 기간은 18개월 (`api.recourse_default_horizon`) 이며, 대시보드는 이 기간으로 고정한다. v1.0 에서는 경로 커버리지가 목표 90% 를 처음 넘는 기간이었지만 (91.2%), v2.0 에서는 89.98% 로 목표에 조금 못 미치고 24개월이 90.5% 다 (팀 결정 필요). 시간 의존 변수 (예: 건강보험 납부 개월수) 의 설명은 행동을 권하지 않고 기간만 말한다 (`configs/actionability.yaml` 규칙).
 - `/recourse` 는 `src/explainer/recourse.py` (DiCE) 의 함수를 그대로 써서 배치 실행과 같은 규칙으로 찾는다. 같은 입력이면 같은 경로가 나온다 (시드 고정). `/recourse/summary` 의 `model_match` 가 false 면 거절자 수가 지금 배포 모델과 달라 `python -m src.explainer.recourse` 를 다시 돌려야 한다.
 - ANOVA 검증 정의(집단, 필터, 라벨)는 `configs/config.yaml` 의 `statistics.anova` 에서 바꿀 수 있다.
 
@@ -356,10 +356,10 @@ XGBoost, 변수 21개, 불균형 처리 없음, 단조 제약 13개, **연령대
 
 **체민규 (공정성, SHAP, DiCE, 비용 함수, ANOVA)**
 - `configs/actionability.yaml` 과 Excel: DiCE 가 바꿀 수 있는 변수(`dice_vary`), 방향, 단위, 허용 범위, 난이도, 단계당 개월. `spending_consistency` 의 단위, 난이도, 기간은 멘토 검토가 필요한 팀 가정이다.
-- 경로 목표: 점수 495 (`recourse_target_score`), 승인은 475 유지. 495 를 목표로 한 경로는 재학습해도 90.8% 가 승인을 유지한다.
+- 경로 목표: 점수 495 (`recourse_target_score`), 승인은 475 유지. 495 를 목표로 한 경로는 재학습해도 86.6% 가 승인을 유지한다 (v1.0: 90.8%).
 - **거절 사유:** 권장 불가 변수 (SHAP 1위·2위인 `regular_payment_count`, `app_login_frequency` 와 대출·신용한도 수, 부동산 담보대출 수), 불변 변수 (연령 등), 감소 불가 변수 (과거 연체 횟수) 는 조언이 아니라 "참고(변경 불가)" 로만 표시한다 (`configs/config.yaml` 의 `explainer.reference_only_classes`). 시간 의존 경로는 기다리는 기간으로 표현한다.
-- **공정성 (v2.0 에 적용, 2026. 11. 26. 팀 회의):** 배포 모델 `xgboost_v2.0` 은 연령대 가중치 재학습으로 학습했다. 연령대 EO 격차가 0.121 (v1.0, 목표 0.10 미달) 에서 0.025 로 줄었다 (AUC 0.9492 → 0.9458). 연령대별 기준점 방식도 0.039 로 통과하지만 결정에 나이를 직접 써서 비교로만 남겼다. **v2.0 기준으로 다시 할 것:** DiCE 경로, `src.fairness.mitigation` (배포 모델이 이미 완화 모델이므로 '완화 전' 은 v1.0 이어야 함), SHAP, Two-way ANOVA. [reports/fairness_report_ko.md](reports/fairness_report_ko.md) 참고.
-- **DiCE 경로 (완료, 기간 결정은 미결):** `python -m src.explainer.recourse` 로 테스트 세트 거절자 2,941명에게 기간별 경로를 찾는다 (genetic, 변수 3개 이하, 목표 495, 소득이 오르면 부채비율을 다시 계산). 커버리지는 6개월 69.5%, 9개월 81.0%, 12개월 87.9%, 18개월 91.2%, 24개월 91.8% 로, 목표 90% 는 18개월부터 통과한다. 어느 기간이든 경로 소요 기간 중앙값은 5~6개월이다. 주 지표로 쓸 기간은 팀 결정이다. [reports/recourse_report_ko.md](reports/recourse_report_ko.md) 참고.
+- **공정성 (v2.0 에 적용, 2026. 11. 26. 팀 회의):** 배포 모델 `xgboost_v2.0` 은 연령대 가중치 재학습으로 학습했다. 연령대 EO 격차가 0.121 (v1.0, 목표 0.10 미달) 에서 0.025 로 줄었다 (AUC 0.9492 → 0.9458). 연령대별 기준점 방식도 0.039 로 통과하지만 결정에 나이를 직접 써서 비교로만 남겼다. `src.fairness.mitigation` 은 v1.0 (적용 전, `fairness.mitigation.baseline_model`) 과 배포 모델 v2.0 (적용 후) 을 비교한다. DiCE 경로, 승인 유지 확률, SHAP 그림, 점검(audit) 은 v2.0 기준으로 다시 계산했다. Two-way ANOVA 는 모델 비교 단계 CV 결과를 쓰므로 바뀌지 않는다. [reports/fairness_report_ko.md](reports/fairness_report_ko.md) 참고.
+- **DiCE 경로 (v2.0 기준 완료, 기간 결정은 미결):** `python -m src.explainer.recourse` 로 테스트 세트 거절자 2,953명에게 기간별 경로를 찾는다 (genetic, 변수 3개 이하, 목표 495, 소득이 오르면 부채비율을 다시 계산). 커버리지는 6개월 69.8%, 9개월 81.7%, 12개월 87.3%, 18개월 89.98%, 24개월 90.5% 로, 목표 90% 는 24개월에서만 통과한다 (v1.0: 69.5 / 81.0 / 87.9 / 91.2 / 91.8%, 18개월부터 통과). 어느 기간이든 경로 소요 기간 중앙값은 5~6개월이다. 주 지표로 쓸 기간은 팀 결정이다. [reports/recourse_report_ko.md](reports/recourse_report_ko.md) 참고.
 - ANOVA (완료): 피처 그룹별 (η² 0.98, 통합 > 대안 > 전통) 과 알고리즘별 (통합 피처끼리 비교, 트리 모델이 LR 보다 AUC 0.002 높음) 모두 p < 0.05, Tukey HSD 수행. [reports/anova_report_ko.md](reports/anova_report_ko.md). 데이터: `reports/cv_fold_auc.csv`, [reports/anova_handoff_ko.md](reports/anova_handoff_ko.md).
 - 실제 성별 점검: `reports/german/oof_predictions.csv` ([reports/german_report_ko.md](reports/german_report_ko.md) 참고).
 - **API·대시보드 연결 지점:** 거절 사유 `src/explainer/reasons.py`, ANOVA `src/statistics/anova.py` 는 1차 구현이다 (자유롭게 수정). `/fairness` 와 `/fairness/mitigation` 은 `src/fairness` 의 결과 파일을 읽는다 (적용 후로 보여줄 방법은 `configs/config.yaml` 의 `fairness.mitigation.api_method`).

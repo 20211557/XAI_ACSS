@@ -138,5 +138,5 @@
     "xgboost.sklearn.XGBClassifier"
   ],
   "mlflow_run_name": "xgb__both__none__mono-full__final",
-  "mlflow_run_id": "2204c01a4ad2479c9152d51be5e1a110"
+  "mlflow_run_id": "3f02c4f8e56b4a7095cac80e50b3a4bb"
 }

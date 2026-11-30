@@ -36,7 +36,7 @@ Values: features = `gmsc`, `alt`, `both`; resampling = `none`, `class_weight`, `
 ## Model artifacts
 
 - **Per algorithm:** the best `both` run of each algorithm holds a model artifact, refit on the full train split.
-- **Final:** the final run holds the shipped model (also saved as `models/xgboost_v1.0.joblib`, model version 1.0).
+- **Final:** the final run holds the shipped model (also saved as `models/xgboost_v2.0.joblib`, model version 2.0; v1.0 is registry version 1, now Archived).
 - Every artifact has a **signature** (21 input columns, output = 2 probability columns) and an **input_example** (5 training rows of the feature columns).
 - pyfunc serves `predict_proba`, not class labels; column 1 is the PD.
 - MLflow saves with skops; the model's own classes are listed as trusted at save time (imblearn.pipeline.Pipeline, numpy.dtype, xgboost.core.Booster, xgboost.sklearn.XGBClassifier).
@@ -58,7 +58,7 @@ The run id changes on every retraining, so load the registered model by its alia
 - **Stage tag:** to match the mission wording ("Production or Staging tag"), the version also gets the tag `stage`: `Production` for alias `production`, `Staging` for `staging`. When an alias moves to a newer version, the old version becomes `Archived` (`mlflow.registry.stage_tag` in `configs/train.yaml`).
 - **Charter targets:** `test_auc` ≥ 0.78, `test_ks` ≥ 0.28, `test_thin_auc_lift` ≥ 0.03, `test_psi_trainval_vs_test` < 0.1 (`performance_targets` in `configs/config.yaml`), `mono_auc_loss` ≤ 0.01 (`monotonic.max_auc_loss` in `configs/train.yaml`). The last one does not apply to a model without monotonic constraints.
 - **Version tags:** `run_name`, `model_version`, `model_file`, `data_md5`, `test_auc`, `test_ks`, `charter_pass`, `charter_failed`, `stage`.
-- The registered model name and aliases are in `mlflow.registry` of `configs/train.yaml`. The API loads `models/xgboost_v1.0.joblib`, not the registry.
+- The registered model name and aliases are in `mlflow.registry` of `configs/train.yaml`. The API loads `models/xgboost_v2.0.joblib`, not the registry.
 
 ## Input columns (21, this order, all numeric; NaN allowed)
 

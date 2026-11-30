@@ -80,6 +80,19 @@ def score_bins(scores: np.ndarray, approved: np.ndarray, edges: list[int]) -> li
     return out
 
 
+def shipped_weights(df: pd.DataFrame) -> np.ndarray | None:
+    """Sample weights of the shipped setup: since v2.0 the final model is trained with
+    reweighting (configs/train.yaml fairness_reweighting), so every refit gets the same weights."""
+    from src.fairness.data import protected_groups, target_column
+    from src.fairness.mitigation import reweighing_weights
+    from src.models.train import load_yaml
+
+    rw = load_yaml("train.yaml").get("fairness_reweighting") or {}
+    if not rw.get("enabled"):
+        return None
+    return reweighing_weights(protected_groups(df)[rw["attribute"]], df[target_column()])
+
+
 def main() -> None:
     from sklearn.metrics import roc_auc_score
 
@@ -114,7 +127,7 @@ def main() -> None:
     for k in range(acfg["models"]):
         start = time.perf_counter()
         sub = train_val.sample(frac=acfg["sample_share"], random_state=acfg["seed"] + k)
-        est = fit_shipped_setup(sub)
+        est = fit_shipped_setup(sub, shipped_weights(sub))
         approved[k] = Scorer(est, model.features, model.scoring_cfg, link).score(X1, X0) >= cutoff
         aucs.append(round(float(roc_auc_score(y_te, est.predict_proba(X_te)[:, 1])), 4))
         logger.info("refit %d/%d: test AUC %.4f, paths still approved %.4f (%.0fs)", k + 1,
