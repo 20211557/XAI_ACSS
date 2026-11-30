@@ -1,0 +1,312 @@
+{
+  "population": "test",
+  "rows": 22500,
+  "default_rate": 0.0668,
+  "limits": {
+    "standard": 1000,
+    "small": 200,
+    "step_up": 500
+  },
+  "scenarios": {
+    "spec": {
+      "rule": {
+        "standard_min_score": 530,
+        "small_min_score": 475
+      },
+      "tiers": {
+        "standard": {
+          "rows": 17913,
+          "share": 0.7961,
+          "thin_rows": 1162,
+          "default_rate": 0.0074,
+          "total_limit": 17913000.0
+        },
+        "small": {
+          "rows": 1646,
+          "share": 0.0732,
+          "thin_rows": 153,
+          "default_rate": 0.093,
+          "total_limit": 329200.0
+        },
+        "declined": {
+          "rows": 2941,
+          "share": 0.1307,
+          "thin_rows": 446,
+          "default_rate": 0.4141,
+          "total_limit": 0.0
+        },
+        "approval_rate": 0.8693,
+        "approval_rate_thin": 0.7467,
+        "approval_rate_not_thin": 0.8797
+      },
+      "behavior_approved": {
+        "rows": 19559,
+        "defaults": 286,
+        "any_late_share": {
+          "0": 0.1017,
+          "1": 0.3881
+        },
+        "mean_by_label": {
+          "late_months": {
+            "0": 0.4091,
+            "1": 2.1573
+          },
+          "late30_months": {
+            "0": 0.0864,
+            "1": 0.6329
+          },
+          "max_dpd": {
+            "0": 0.135,
+            "1": 0.6084
+          },
+          "late_last3": {
+            "0": 0.1043,
+            "1": 0.6294
+          },
+          "util_mean": {
+            "0": 0.3093,
+            "1": 0.4502
+          },
+          "util_last3": {
+            "0": 0.3092,
+            "1": 0.4679
+          },
+          "util_trend": {
+            "0": 0.0,
+            "1": 0.0405
+          }
+        },
+        "single_feature_auc": {
+          "late_months": 0.6485,
+          "late30_months": 0.5656,
+          "max_dpd": 0.6463,
+          "late_last3": 0.6133,
+          "util_mean": 0.687,
+          "util_last3": 0.6978,
+          "util_trend": 0.576
+        }
+      }
+    },
+    "extended": {
+      "rule": {
+        "standard_min_score": 530,
+        "small_min_score": 455
+      },
+      "tiers": {
+        "standard": {
+          "rows": 17913,
+          "share": 0.7961,
+          "thin_rows": 1162,
+          "default_rate": 0.0074,
+          "total_limit": 17913000.0
+        },
+        "small": {
+          "rows": 2045,
+          "share": 0.0909,
+          "thin_rows": 194,
+          "default_rate": 0.0983,
+          "total_limit": 409000.0
+        },
+        "declined": {
+          "rows": 2542,
+          "share": 0.113,
+          "thin_rows": 405,
+          "default_rate": 0.4603,
+          "total_limit": 0.0
+        },
+        "approval_rate": 0.887,
+        "approval_rate_thin": 0.77,
+        "approval_rate_not_thin": 0.897
+      },
+      "behavior_approved": {
+        "rows": 19958,
+        "defaults": 334,
+        "any_late_share": {
+          "0": 0.1015,
+          "1": 0.3982
+        },
+        "mean_by_label": {
+          "late_months": {
+            "0": 0.4096,
+            "1": 2.1766
+          },
+          "late30_months": {
+            "0": 0.0869,
+            "1": 0.6527
+          },
+          "max_dpd": {
+            "0": 0.1349,
+            "1": 0.6257
+          },
+          "late_last3": {
+            "0": 0.1046,
+            "1": 0.6347
+          },
+          "util_mean": {
+            "0": 0.3094,
+            "1": 0.4495
+          },
+          "util_last3": {
+            "0": 0.3093,
+            "1": 0.4695
+          },
+          "util_trend": {
+            "0": 0.0002,
+            "1": 0.0429
+          }
+        },
+        "single_feature_auc": {
+          "late_months": 0.6532,
+          "late30_months": 0.5648,
+          "max_dpd": 0.6514,
+          "late_last3": 0.6186,
+          "util_mean": 0.6853,
+          "util_last3": 0.6987,
+          "util_trend": 0.5795
+        }
+      }
+    }
+  },
+  "break_even": {
+    "standard": {
+      "score_range": [
+        530,
+        1000
+      ],
+      "accounts": 17913,
+      "default_rate": 0.0074,
+      "break_even_rate": {
+        "lgd=0.4|util=0.3": 0.0065,
+        "lgd=0.4|util=0.5": 0.0045,
+        "lgd=0.4|util=1.0": 0.003,
+        "lgd=0.6|util=0.3": 0.0097,
+        "lgd=0.6|util=0.5": 0.0067,
+        "lgd=0.6|util=1.0": 0.0045,
+        "lgd=0.8|util=0.3": 0.013,
+        "lgd=0.8|util=0.5": 0.009,
+        "lgd=0.8|util=1.0": 0.006
+      },
+      "share_of_cases_within_cap": 1.0
+    },
+    "small": {
+      "score_range": [
+        475,
+        529
+      ],
+      "accounts": 1646,
+      "default_rate": 0.093,
+      "break_even_rate": {
+        "lgd=0.4|util=0.3": 0.0888,
+        "lgd=0.4|util=0.5": 0.0615,
+        "lgd=0.4|util=1.0": 0.041,
+        "lgd=0.6|util=0.3": 0.1332,
+        "lgd=0.6|util=0.5": 0.0922,
+        "lgd=0.6|util=1.0": 0.0615,
+        "lgd=0.8|util=0.3": 0.1776,
+        "lgd=0.8|util=0.5": 0.123,
+        "lgd=0.8|util=1.0": 0.082
+      },
+      "share_of_cases_within_cap": 1.0
+    },
+    "extension": {
+      "score_range": [
+        455,
+        474
+      ],
+      "accounts": 399,
+      "default_rate": 0.1203,
+      "break_even_rate": {
+        "lgd=0.4|util=0.3": 0.1185,
+        "lgd=0.4|util=0.5": 0.0821,
+        "lgd=0.4|util=1.0": 0.0547,
+        "lgd=0.6|util=0.3": 0.1778,
+        "lgd=0.6|util=0.5": 0.1231,
+        "lgd=0.6|util=1.0": 0.0821,
+        "lgd=0.8|util=0.3": 0.237,
+        "lgd=0.8|util=0.5": 0.1641,
+        "lgd=0.8|util=1.0": 0.1094
+      },
+      "share_of_cases_within_cap": 0.8889
+    },
+    "below_455": {
+      "score_range": [
+        0,
+        454
+      ],
+      "accounts": 2542,
+      "default_rate": 0.4603,
+      "break_even_rate": {
+        "lgd=0.4|util=0.3": 0.7391,
+        "lgd=0.4|util=0.5": 0.5117,
+        "lgd=0.4|util=1.0": 0.3411,
+        "lgd=0.6|util=0.3": 1.1086,
+        "lgd=0.6|util=0.5": 0.7675,
+        "lgd=0.6|util=1.0": 0.5117,
+        "lgd=0.8|util=0.3": 1.4781,
+        "lgd=0.8|util=0.5": 1.0233,
+        "lgd=0.8|util=1.0": 0.6822
+      },
+      "share_of_cases_within_cap": 0.0
+    }
+  },
+  "behavior_all_rows": {
+    "rows": 22500,
+    "defaults": 1504,
+    "any_late_share": {
+      "0": 0.1013,
+      "1": 0.4322
+    },
+    "mean_by_label": {
+      "late_months": {
+        "0": 0.407,
+        "1": 2.3544
+      },
+      "late30_months": {
+        "0": 0.0865,
+        "1": 0.7653
+      },
+      "max_dpd": {
+        "0": 0.1345,
+        "1": 0.6795
+      },
+      "late_last3": {
+        "0": 0.1036,
+        "1": 0.7188
+      },
+      "util_mean": {
+        "0": 0.3091,
+        "1": 0.452
+      },
+      "util_last3": {
+        "0": 0.309,
+        "1": 0.4755
+      },
+      "util_trend": {
+        "0": -0.0001,
+        "1": 0.0436
+      }
+    },
+    "single_feature_auc": {
+      "late_months": 0.6703,
+      "late30_months": 0.5772,
+      "max_dpd": 0.6691,
+      "late_last3": 0.638,
+      "util_mean": 0.691,
+      "util_last3": 0.7046,
+      "util_trend": 0.5773
+    }
+  },
+  "dpd_share": {
+    "0": 0.9552,
+    "1": 0.0338,
+    "2": 0.0086,
+    "3": 0.0024
+  },
+  "structure_last6_months": {
+    "monthly_late_share": 0.0469,
+    "late_persistence": 0.7572,
+    "late_after_on_time": 0.0127,
+    "util_mean_abs_change": 0.0636,
+    "util_corr_first_last": 0.7771
+  }
+}
