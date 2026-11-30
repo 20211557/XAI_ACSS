@@ -614,14 +614,22 @@ def tab_fairness() -> None:
     source_caption(fair["is_dummy"], fair["source"], fair["note"])
 
     st.divider()
-    st.subheader("Bias Mitigation 전/후 비교 (배포 모델 미적용)")
     mit = fetch("mitigation")
     served = fetch("health")["model_version"]
-    st.info(
-        f"'적용 후'는 완화 방법을 적용했다면 나왔을 test 세트 결과입니다. 현재 배포 모델 "
-        f"`{served}` 에는 적용하지 않았습니다. 위 공정성 지표와 고객 심사, 모델 성능 탭은 "
-        "모두 배포 모델 기준입니다."
-    )
+    # v2.0: the shipped model is the reweighted one, so "after" (reweighting) is what the API serves
+    applied = mit["method"] == "reweighting"
+    st.subheader("Bias Mitigation 전/후 비교" + (" (배포 모델에 적용)" if applied else " (배포 모델 미적용)"))
+    if applied:
+        st.info(
+            f"'적용 전'은 완화 전 모델(v1.0), '적용 후'는 가중치 재학습으로 다시 학습한 현재 배포 모델 "
+            f"`{served}` 의 test 세트 결과입니다. 위 공정성 지표와 고객 심사, 모델 성능 탭도 "
+            "배포 모델 기준입니다."
+        )
+    else:
+        st.info(
+            f"'적용 후'는 완화 방법을 적용했다면 나왔을 test 세트 결과입니다. 현재 배포 모델 "
+            f"`{served}` 에는 적용하지 않았습니다."
+        )
     names = [ATTRIBUTES[a] for a in mit["before"]]
     left, right = st.columns(2)
     for column, metric, title, line in (
@@ -636,8 +644,9 @@ def tab_fairness() -> None:
         fig = go.Figure()
         for (side, label), color in zip(
             (
-                ("before", "적용 전 (배포 모델)"),
-                ("after", "적용 후 (더미)" if mit["after_is_dummy"] else "적용 후 (미적용)"),
+                ("before", "적용 전 (v1.0)" if applied else "적용 전 (배포 모델)"),
+                ("after", "적용 후 (더미)" if mit["after_is_dummy"]
+                 else ("적용 후 (배포 모델)" if applied else "적용 후 (미적용)")),
             ),
             SERIES,
             strict=True,
@@ -649,9 +658,12 @@ def tab_fairness() -> None:
         fig.update_layout(title=title, barmode="group")
         with column:
             chart(fig, height=320)
-    source_caption(False, mit["source"], f"적용 전 = 배포 모델 {served}")
+    source_caption(False, mit["source"],
+                   "적용 전 = 완화 전 모델 v1.0" if applied else f"적용 전 = 배포 모델 {served}")
     source_caption(
-        mit["after_is_dummy"], note=f"적용 후 ({mit['method']}, 배포 모델 미적용): {mit['note']}"
+        mit["after_is_dummy"],
+        note=f"적용 후 ({mit['method']}, {'배포 모델 ' + served if applied else '배포 모델 미적용'}): "
+        f"{mit['note']}",
     )
 
 

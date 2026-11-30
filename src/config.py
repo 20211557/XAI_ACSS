@@ -36,7 +36,7 @@ class Settings(BaseSettings):
     mlflow_tracking_uri: str = "http://localhost:5000"
 
     model_name: str = "xgboost"
-    model_version: str = "v1.0"
+    model_version: str = "v2.0"
 
     model_dir: Path = Path("models")
     data_dir: Path = Path("data")

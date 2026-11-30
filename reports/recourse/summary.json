@@ -22,130 +22,130 @@
   ],
   "horizons": {
     "6": {
-      "rejected": 2941,
-      "corner_bound": 0.6964,
-      "corner_bound_thin": 0.6637,
-      "dice_coverage": 0.6953,
-      "dice_coverage_thin": 0.6614,
-      "dice_coverage_not_thin": 0.7014,
-      "dice_share_of_corner": 0.9985,
+      "rejected": 2953,
+      "corner_bound": 0.699,
+      "corner_bound_thin": 0.6776,
+      "dice_coverage": 0.6976,
+      "dice_coverage_thin": 0.6776,
+      "dice_coverage_not_thin": 0.7009,
+      "dice_share_of_corner": 0.9981,
       "vars_needed": {
-        "1": 1033,
-        "2": 686,
-        "3": 326
+        "1": 1036,
+        "2": 704,
+        "3": 320
       },
       "median_months": 5.0,
       "top_paths": {
-        "insurance_paid_months": 715,
-        "insurance_paid_months + spending_consistency": 316,
-        "spending_consistency": 277,
-        "utility_payment_rate + insurance_paid_months": 142,
-        "utility_payment_rate + insurance_paid_months + spending_consistency": 119
+        "insurance_paid_months": 679,
+        "insurance_paid_months + spending_consistency": 309,
+        "spending_consistency": 297,
+        "utility_payment_rate + insurance_paid_months": 175,
+        "utility_payment_rate + insurance_paid_months + spending_consistency": 116
       },
-      "not_feasible_even_all_vars": 639,
-      "seconds_per_applicant_median": 0.436,
-      "wall_seconds": 68.0
+      "not_feasible_even_all_vars": 604,
+      "seconds_per_applicant_median": 0.356,
+      "wall_seconds": 414.3
     },
     "9": {
-      "rejected": 2941,
-      "corner_bound": 0.8103,
-      "corner_bound_thin": 0.8049,
-      "dice_coverage": 0.8096,
-      "dice_coverage_thin": 0.8049,
-      "dice_coverage_not_thin": 0.8104,
-      "dice_share_of_corner": 0.9992,
-      "vars_needed": {
-        "1": 1294,
-        "2": 834,
-        "3": 253
-      },
-      "median_months": 6.0,
-      "top_paths": {
-        "insurance_paid_months": 766,
-        "spending_consistency": 481,
-        "insurance_paid_months + spending_consistency": 430,
-        "utility_payment_rate + insurance_paid_months": 138,
-        "utility_payment_rate + insurance_paid_months + spending_consistency": 131
-      },
-      "not_feasible_even_all_vars": 263,
-      "seconds_per_applicant_median": 0.439,
-      "wall_seconds": 74.5
-    },
-    "12": {
-      "rejected": 2941,
-      "corner_bound": 0.8786,
-      "corner_bound_thin": 0.87,
-      "dice_coverage": 0.8786,
-      "dice_coverage_thin": 0.87,
-      "dice_coverage_not_thin": 0.8802,
-      "dice_share_of_corner": 1.0,
-      "vars_needed": {
-        "1": 1477,
-        "2": 872,
-        "3": 235
-      },
-      "median_months": 6.0,
-      "top_paths": {
-        "insurance_paid_months": 771,
-        "spending_consistency": 653,
-        "insurance_paid_months + spending_consistency": 487,
-        "utility_payment_rate + insurance_paid_months + spending_consistency": 122,
-        "utility_payment_rate + insurance_paid_months": 113
-      },
-      "not_feasible_even_all_vars": 117,
-      "seconds_per_applicant_median": 0.445,
-      "wall_seconds": 79.0
-    },
-    "18": {
-      "rejected": 2941,
-      "corner_bound": 0.9119,
-      "corner_bound_thin": 0.9103,
-      "dice_coverage": 0.9119,
-      "dice_coverage_thin": 0.9103,
-      "dice_coverage_not_thin": 0.9122,
-      "dice_share_of_corner": 1.0,
-      "vars_needed": {
-        "1": 1539,
-        "2": 883,
-        "3": 260
-      },
-      "median_months": 6.0,
-      "top_paths": {
-        "insurance_paid_months": 765,
-        "spending_consistency": 721,
-        "insurance_paid_months + spending_consistency": 492,
-        "utility_payment_rate + insurance_paid_months + spending_consistency": 113,
-        "utility_payment_rate + insurance_paid_months": 99
-      },
-      "not_feasible_even_all_vars": 21,
-      "seconds_per_applicant_median": 0.466,
-      "wall_seconds": 88.1
-    },
-    "24": {
-      "rejected": 2941,
-      "corner_bound": 0.9184,
-      "corner_bound_thin": 0.917,
-      "dice_coverage": 0.9181,
-      "dice_coverage_thin": 0.917,
-      "dice_coverage_not_thin": 0.9182,
+      "rejected": 2953,
+      "corner_bound": 0.8168,
+      "corner_bound_thin": 0.7953,
+      "dice_coverage": 0.8165,
+      "dice_coverage_thin": 0.7953,
+      "dice_coverage_not_thin": 0.82,
       "dice_share_of_corner": 0.9996,
       "vars_needed": {
-        "1": 1551,
-        "2": 876,
-        "3": 273
+        "1": 1296,
+        "2": 854,
+        "3": 261
+      },
+      "median_months": 5.0,
+      "top_paths": {
+        "insurance_paid_months": 710,
+        "spending_consistency": 511,
+        "insurance_paid_months + spending_consistency": 427,
+        "utility_payment_rate + insurance_paid_months": 169,
+        "utility_payment_rate + insurance_paid_months + spending_consistency": 127
+      },
+      "not_feasible_even_all_vars": 294,
+      "seconds_per_applicant_median": 0.352,
+      "wall_seconds": 440.0
+    },
+    "12": {
+      "rejected": 2953,
+      "corner_bound": 0.8733,
+      "corner_bound_thin": 0.8565,
+      "dice_coverage": 0.8733,
+      "dice_coverage_thin": 0.8565,
+      "dice_coverage_not_thin": 0.8762,
+      "dice_share_of_corner": 1.0,
+      "vars_needed": {
+        "1": 1488,
+        "2": 885,
+        "3": 206
       },
       "median_months": 6.0,
       "top_paths": {
-        "insurance_paid_months": 768,
-        "spending_consistency": 721,
-        "insurance_paid_months + spending_consistency": 485,
-        "utility_payment_rate + insurance_paid_months + spending_consistency": 106,
-        "utility_payment_rate + insurance_paid_months": 90
+        "spending_consistency": 709,
+        "insurance_paid_months": 702,
+        "insurance_paid_months + spending_consistency": 487,
+        "utility_payment_rate + insurance_paid_months": 151,
+        "utility_payment_rate + insurance_paid_months + spending_consistency": 95
       },
-      "not_feasible_even_all_vars": 11,
-      "seconds_per_applicant_median": 0.472,
-      "wall_seconds": 90.7
+      "not_feasible_even_all_vars": 140,
+      "seconds_per_applicant_median": 0.345,
+      "wall_seconds": 454.7
+    },
+    "18": {
+      "rejected": 2953,
+      "corner_bound": 0.9001,
+      "corner_bound_thin": 0.8965,
+      "dice_coverage": 0.8998,
+      "dice_coverage_thin": 0.8965,
+      "dice_coverage_not_thin": 0.9003,
+      "dice_share_of_corner": 0.9996,
+      "vars_needed": {
+        "1": 1574,
+        "2": 863,
+        "3": 220
+      },
+      "median_months": 6.0,
+      "top_paths": {
+        "spending_consistency": 780,
+        "insurance_paid_months": 714,
+        "insurance_paid_months + spending_consistency": 482,
+        "utility_payment_rate + insurance_paid_months": 117,
+        "utility_payment_rate + insurance_paid_months + spending_consistency": 89
+      },
+      "not_feasible_even_all_vars": 49,
+      "seconds_per_applicant_median": 0.366,
+      "wall_seconds": 495.1
+    },
+    "24": {
+      "rejected": 2953,
+      "corner_bound": 0.9052,
+      "corner_bound_thin": 0.9012,
+      "dice_coverage": 0.9052,
+      "dice_coverage_thin": 0.9012,
+      "dice_coverage_not_thin": 0.9059,
+      "dice_share_of_corner": 1.0,
+      "vars_needed": {
+        "1": 1597,
+        "2": 844,
+        "3": 232
+      },
+      "median_months": 6.0,
+      "top_paths": {
+        "spending_consistency": 801,
+        "insurance_paid_months": 714,
+        "insurance_paid_months + spending_consistency": 475,
+        "utility_payment_rate + insurance_paid_months": 108,
+        "utility_payment_rate + spending_consistency": 94
+      },
+      "not_feasible_even_all_vars": 26,
+      "seconds_per_applicant_median": 0.349,
+      "wall_seconds": 477.9
     }
   },
-  "wall_seconds": 400.4
+  "wall_seconds": 2282.0
 }

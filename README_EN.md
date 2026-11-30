@@ -50,7 +50,7 @@ The dashboard image does not even install the ML libraries.
 
 - [Docker Desktop](https://www.docker.com/products/docker-desktop/) (includes Docker Compose v2.22 or later)
 - Data: follow [data/README.md](data/README.md) to put `data/raw/cs-training.csv` (required) and `data/raw/german.data` (secondary model) in place.
-  The trained model `models/xgboost_v1.0.joblib` and the `reports/` folder are committed, so the services start without the data.
+  The trained model `models/xgboost_v2.0.joblib` (v1.0 kept for comparison) and the `reports/` folder are committed, so the services start without the data.
   The MLflow runs and the registered model are committed too, as a snapshot (`mlflow_seed/`, see step 1).
 
 ### 1. Start all services
@@ -99,7 +99,7 @@ docker compose --profile dev run --rm dev python -m src.data
 # Alternative-data simulator: → data/processed/gmsc_sim.csv
 docker compose --profile dev run --rm dev python -m src.data.simulator
 
-# Model comparison → monotonic constraints → final model (about 15 to 25 minutes): models/xgboost_v1.0.joblib, reports/*.csv, final_summary.json
+# Model comparison → monotonic constraints → final model (about 15 to 25 minutes): models/xgboost_v2.0.joblib, reports/*.csv, final_summary.json
 docker compose --profile dev run --rm dev python -m src.models.train --stage all
 
 # Register the final model in the Model Registry: xai-credit-scoring, alias production + tag stage=Production (staging / Staging if a charter target is missed)
@@ -243,22 +243,24 @@ applies to the ROC and PR curves when `reports/test_curves.json` is missing or b
 - `shap_contribution` in the rejection reasons follows the mission example (approval direction, negative = toward rejection).
   The reference value is the training median.
 - `/predict` takes about 0.03 seconds (the model and SHAP explainer are loaded at startup).
-- **A path does not guarantee approval.** `approval_probability` comes from refitting the shipped setup 20 times on 80% of train+validation and checking what share of the refits approve each 18-month path (2,682 paths of rejected test applicants), as an increasing curve over the path score (`python -m src.models.path_robustness`, output `reports/recourse/approval_probability.json`). Mean 92.1%, 88.7% for paths scoring 495 to 499, 100% from 540; only 49.0% of paths are approved by all 20 refits. Rerun it after retraining the model or recomputing the paths.
-- The default horizon of `/recourse`, 18 months (`api.recourse_default_horizon`), is the first horizon where path coverage meets the 90% goal; the dashboard is fixed to it. For time-dependent variables (e.g. health insurance payment months) the explanation states the duration only and never phrases it as advice (rule in `configs/actionability.yaml`).
+- **A path does not guarantee approval.** `approval_probability` comes from refitting the shipped setup (with the same age-band weights) 20 times on 80% of train+validation and checking what share of the refits approve each 18-month path (2,657 paths of rejected test applicants), as an increasing curve over the path score (`python -m src.models.path_robustness`, output `reports/recourse/approval_probability.json`). Mean 89.3%, 84.9% for paths scoring 495 to 499, 99.9% from 540; only 45.9% of paths are approved by all 20 refits (v1.0: 92.1%, 88.7%, 100%, 49.0%). Rerun it after retraining the model or recomputing the paths.
+- The default horizon of `/recourse` is 18 months (`api.recourse_default_horizon`); the dashboard is fixed to it. With v1.0 it was the first horizon where path coverage met the 90% goal (91.2%); with v2.0 it reaches 89.98%, just under the goal, and 24 months reaches 90.5% (team decision pending). For time-dependent variables (e.g. health insurance payment months) the explanation states the duration only and never phrases it as advice (rule in `configs/actionability.yaml`).
 - `/recourse` reuses the functions of `src/explainer/recourse.py` (DiCE), so it follows the same rules as the batch run. The same input always gives the same path (fixed seed). If `model_match` in `/recourse/summary` is false, the number of rejected applicants differs from the shipped model and `python -m src.explainer.recourse` must be rerun.
 - The ANOVA definitions (group, filter, labels) live in `statistics.anova` in `configs/config.yaml`.
 
-## Model results (official: test set, shipped model `models/xgboost_v1.0.joblib`)
+## Model results (official: test set, shipped model `models/xgboost_v2.0.joblib`)
 
-XGBoost, 21 features, no resampling, 13 monotonic constraints; trained on train + validation, evaluated once on the 15% test set. 95% bootstrap intervals.
+XGBoost, 21 features, no resampling, 13 monotonic constraints, **age-band reweighting** (bias mitigation, v2.0); trained on train + validation, evaluated once on the 15% test set. 95% bootstrap intervals. v1.0 (no mitigation) is kept as `models/xgboost_v1.0.joblib` and `reports/final_summary_v1.0.json`.
 
-| Mission target | Test result |
-| --- | --- |
-| AUC ≥ 0.78 | 0.949 (0.944 to 0.953) |
-| KS ≥ 0.28 | 0.760 (0.745 to 0.776) |
-| Thin-filer AUC gain ≥ +0.03 | +0.071 (+0.052 to +0.092) |
-| PSI < 0.1 | 0.0004 |
-| AUC loss from monotonic constraints ≤ 0.01 | 0.0000 (validation) |
+| Mission target | v2.0 (shipped) | v1.0 (before mitigation) |
+| --- | --- | --- |
+| AUC ≥ 0.78 | 0.946 (0.940 to 0.950) | 0.949 |
+| KS ≥ 0.28 | 0.745 (0.730 to 0.764) | 0.760 |
+| Thin-filer AUC gain ≥ +0.03 | +0.078 (+0.058 to +0.100) | +0.071 |
+| PSI < 0.1 | 0.0003 | 0.0004 |
+| AUC loss from monotonic constraints ≤ 0.01 | 0.0000 (validation) | 0.0000 |
+| Age-band EO gap ≤ 0.10 | **0.025** | 0.121 (fail) |
+| Age-band DI 0.8 to 1.25 | 0.912 | 0.832 |
 
 **These numbers are optimistic.** The simulator uses the real outcome for every row, including the test set (as in the mission's example), and each mission variable alone reaches AUC 0.80 to 0.84. The realistic reference is the GMSC-only model (CV AUC 0.864; thin-filer test AUC 0.861). See [reports/model_report_en.md](reports/model_report_en.md).
 
@@ -273,7 +275,7 @@ Copy `.env.example` to `.env`. Model and business settings live in `configs/*.ya
 | `MLFLOW_WORKERS` / `MLFLOW_SERVER_ENABLE_JOB_EXECUTION` | `1` / `false` | MLflow server workers and GenAI job execution. The MLflow 3 defaults (4 / true) use about 2.2 GB even when idle; these settings use about 350 MB |
 | `API_URL` | `http://localhost:8000` | API address the dashboard calls (`http://api:8000` inside containers) |
 | `MLFLOW_TRACKING_URI` | `http://localhost:5000` | MLflow server address (`http://mlflow:5000` inside containers). The training script reads the shell variable; unset or a folder path means the local `mlruns/` |
-| `MODEL_NAME` / `MODEL_VERSION` | `xgboost` / `v1.0` | Model the API loads → `models/xgboost_v1.0.joblib` |
+| `MODEL_NAME` / `MODEL_VERSION` | `xgboost` / `v2.0` | Model the API loads → `models/xgboost_v2.0.joblib` (`v1.0` loads the model before bias mitigation) |
 | `MODEL_DIR` / `DATA_DIR` / `REPORTS_DIR` | `models` / `data` / `reports` | Paths relative to the project root |
 | `CONFIG_PATH` | `configs/config.yaml` | Shared settings (mission thresholds, XAI, fairness, statistics) |
 | `LOG_LEVEL` | `INFO` | Log level |
@@ -304,7 +306,7 @@ Copy `.env.example` to `.env`. Model and business settings live in `configs/*.ya
 ├── docs/                    # Experiment report (experiment_report.pdf)
 ├── mlflow_data/             # MLflow server database and artifacts (docker volume, not committed)
 ├── mlflow_seed/             # MLflow snapshot (copied into an empty mlflow_data/ on first start)
-├── models/                  # Trained models ({algorithm}_v{version}.joblib, e.g. xgboost_v1.0.joblib)
+├── models/                  # Trained models ({algorithm}_v{version}.joblib, e.g. xgboost_v2.0.joblib)
 ├── notebooks/               # EDA, simulator, model and audit report scripts (nothing in src/ depends on them)
 ├── reports/                 # Reports (Korean and English), figures/, result tables, actionability Excel, team handoff files
 ├── src/
@@ -356,10 +358,10 @@ Every report also has a Korean version (`_ko`). The final experiment report (PDF
 
 **체민규 (fairness, SHAP, DiCE, cost function, ANOVA)**
 - `configs/actionability.yaml` and the Excel files: which variables DiCE may vary (`dice_vary`), direction, step, bounds, difficulty, months per step. `spending_consistency`'s step, difficulty and duration are team assumptions that need mentor review.
-- Recourse target: score 495 (`recourse_target_score`); approval stays at 475. Paths aimed at 495 stay approved 90.8% of the time under retraining.
+- Recourse target: score 495 (`recourse_target_score`); approval stays at 475. Paths aimed at 495 stay approved 86.6% of the time under retraining (v1.0: 90.8%).
 - **Rejection reasons:** the NOT_RECOMMENDED variables (`regular_payment_count`, `app_login_frequency`, which are SHAP #1 and #2, plus open credit lines and real estate loans), IMMUTABLE variables (age and others) and NON_DECREASING variables (past late payments) appear only under "reference (not changeable)", never as advice (`explainer.reference_only_classes` in `configs/config.yaml`). TIME_ONLY paths are phrased as waiting time.
-- **Fairness (method chosen, not applied to the shipped model):** reweighting cut the age-band equalized-odds gap from 0.121 (fails the 0.10 target) to 0.025 (AUC 0.9492 to 0.9458). Cutoffs per age band also pass (0.039), but they use age directly in the decision and raise the test default rate among approved more (+0.04 points), so they are kept as a comparison. Reweighting is the recommended method and is not applied to the shipped model (v1.0). See [reports/fairness_report_en.md](reports/fairness_report_en.md).
-- **DiCE paths (done, horizon choice open):** `python -m src.explainer.recourse` finds paths per horizon for the 2,941 rejected test applicants (genetic, at most 3 variables, target 495, DebtRatio recomputed when income rises). Coverage is 69.5% at 6 months, 81.0% at 9, 87.9% at 12, 91.2% at 18 and 91.8% at 24, so the 90% goal is met from 18 months. At every horizon the median path takes 5 to 6 months. Which horizon is the official figure is a team decision. See [reports/recourse_report_en.md](reports/recourse_report_en.md).
+- **Fairness (applied in v2.0, team meeting 2026-11-26):** the shipped model `xgboost_v2.0` is retrained with age-band reweighting. The age-band equalized-odds gap drops from 0.121 (v1.0, fails the 0.10 target) to 0.025 (AUC 0.9492 to 0.9458). Cutoffs per age band also pass (0.039), but they use age directly in the decision, so they are kept as a comparison. `src.fairness.mitigation` compares v1.0 (before, `fairness.mitigation.baseline_model`) with the shipped v2.0 (after); DiCE paths, approval probabilities, SHAP figures and the audit are recomputed on v2.0. Two-way ANOVA uses the comparison CV folds, which the retraining does not change. See [reports/fairness_report_en.md](reports/fairness_report_en.md).
+- **DiCE paths (done on v2.0, horizon choice open):** `python -m src.explainer.recourse` finds paths per horizon for the 2,953 rejected test applicants (genetic, at most 3 variables, target 495, DebtRatio recomputed when income rises). Coverage is 69.8% at 6 months, 81.7% at 9, 87.3% at 12, 89.98% at 18 and 90.5% at 24, so the 90% goal is met only at 24 months (v1.0: 69.5 / 81.0 / 87.9 / 91.2 / 91.8%, met from 18). At every horizon the median path takes 5 to 6 months. Which horizon is the official figure is a team decision. See [reports/recourse_report_en.md](reports/recourse_report_en.md).
 - ANOVA (done): by feature group (eta squared 0.98, combined > alternative > traditional) and by algorithm (compared within combined features; tree models beat LR by 0.002 AUC), both p < 0.05 with Tukey HSD. See [reports/anova_report_en.md](reports/anova_report_en.md). Data: `reports/cv_fold_auc.csv`, [reports/anova_handoff_en.md](reports/anova_handoff_en.md).
 - Real-gender check: `reports/german/oof_predictions.csv` (see [reports/german_report_en.md](reports/german_report_en.md)).
 - **Where the API and dashboard plug in:** rejection reasons (`src/explainer/reasons.py`) and ANOVA (`src/statistics/anova.py`) are first versions; change them freely. `/fairness` and `/fairness/mitigation` read the output files of `src/fairness` (the method shown as "after" is `fairness.mitigation.api_method` in `configs/config.yaml`).
@@ -368,13 +370,13 @@ Every report also has a Korean version (`_ko`). The final experiment report (PDF
 - [reports/mlflow_schema_en.md](reports/mlflow_schema_en.md): experiments (one per algorithm, plus final and audit), metric keys, the 21 input columns, how to load the model. Every model artifact has a signature and input example; the served model returns probabilities (column 1 = PD).
 - **Model Registry:** `python -m src.models.registry` registers the latest `stage=final` run of experiment `nextstep-final` as `xai-credit-scoring`. Stages are deprecated in MLflow 3, so an alias marks the version: `production` when the run meets every charter target (AUC, KS, thin-filer lift, PSI, monotonic loss), `staging` when it misses one; a `staging` version leaves the current `production` version in place. To match the mission wording ("Production or Staging tag"), the version also gets a `stage` tag (`Production` / `Staging`), and when an alias moves to a newer version the old one becomes `Archived`. Registering the same run again creates no new version. Settings: `mlflow.registry` in `configs/train.yaml`. Load with `mlflow.pyfunc.load_model("models:/xai-credit-scoring@production")`.
 - To get the runs and the registered model into the MLflow server, rerun training and the register command in the dev container (How to run, step 2).
-- The API loads `models/xgboost_v1.0.joblib` from `MODEL_NAME` / `MODEL_VERSION` (version in `configs/train.yaml`; also in `reports/final_summary.json` for `/health`). Use `src/models/scoring.py` for PD to score, grade and approval.
+- The API loads `models/xgboost_v2.0.joblib` from `MODEL_NAME` / `MODEL_VERSION` (version in `configs/train.yaml`; also in `reports/final_summary.json` for `/health`). Use `src/models/scoring.py` for PD to score, grade and approval.
 
 ## Limitations
 
 - **Simulation bias:** the simulator uses the target for all rows, test included, as in the mission's example. The GMSC-only results are the realistic reference.
 - **Correlation rule:** the 5 mission variables are calibrated to observed r = −0.32 (the checklist verifies `df.corr()`), which makes each of them stronger than any real credit feature. At r = −0.50 the 0.60 cap between variables cannot be met.
-- **Fairness:** the shipped model's age-band EO gap (0.121) fails the 0.10 target; the mitigated model (reweighting, 0.025) is computed for comparison only and is not deployed. Gender is simulated, and the EO gaps carry no confidence intervals. Decisions near the cutoff flip in 26.8% of cases when retrained.
+- **Fairness:** the shipped model (v2.0, reweighting) passes the age-band EO target (0.025; v1.0 was 0.121). Gender is simulated, and the EO gaps carry no confidence intervals. Decisions near the cutoff flip in 27.9% of cases when retrained (v1.0: 26.8%).
 - **PSI** compares random samples of the same population, so it is close to 0 by construction; GMSC has no dates for a drift test.
 - **The mission's thin-filer rule** (2+ missing past-due columns or card history < 12 months) flags 0% of raw GMSC, so a proxy is used (`is_thin_filer_mission` is implemented; see the data report).
 - Grade cutoffs, approval rule and recourse costs are team assumptions, not values from a lender.

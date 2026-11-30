@@ -412,7 +412,9 @@ def fairness_mitigation() -> MitigationResponse:
         after_is_dummy=False,
         source=reports.source_of("fairness_mitigation"),
         note=(
-            f"test 세트, 완화 대상 {result['attribute']}. 적용 후 = {MITIGATION_LABELS[method]}. "
+            f"test 세트, 완화 대상 {result['attribute']}. 적용 전 = {result.get('before_model', '배포 모델')}, "
+            f"적용 후 = {MITIGATION_LABELS[method]}"
+            f"{' (현재 배포 모델)' if result['methods'][method].get('matches_shipped_model') else ''}. "
             f"AUC {p0['auc']:.4f} → {p1['auc']:.4f}, 승인율 {p0['approval_rate']:.2%} → "
             f"{p1['approval_rate']:.2%}, 승인자 부도율 {p0['default_rate_approved']:.2%} → "
             f"{p1['default_rate_approved']:.2%}. 다른 방법의 결과도 같은 파일에 있다."

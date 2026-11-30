@@ -2,10 +2,25 @@
 
 > 교육용으로만 사용합니다. 실제 금융 의사결정에 사용하지 마십시오. 대체 변수는 테스트 세트를 포함한 모든 행의 실제 결과로부터 시뮬레이션되었으므로 (미션 예시와 같은 방식), 대체 데이터를 쓴 결과는 낙관적입니다. 현실적인 기준은 GMSC만 사용한 모델입니다.
 
+> **v2.0 (2026. 11. 30., 6차 팀 회의):** 최종 모델을 연령대 가중치 재학습(Kamiran and Calders 2012)으로 다시 학습했다 (`configs/train.yaml` 의 `fairness_reweighting`). 모델 비교와 단조 제약 단계(1~4장)는 그대로이고, 최종 모델 수치만 바뀐다. 최종 수치는 `reports/final_summary.json` (v2.0), v1.0 은 `reports/final_summary_v1.0.json`.
+>
+> | test 세트 | v1.0 | v2.0 |
+> |---|---|---|
+> | AUC | 0.9492 | 0.9458 |
+> | KS | 0.760 | 0.745 |
+> | 씬파일러 AUC 향상 | +0.071 | +0.078 |
+> | PSI | 0.0004 | 0.0003 |
+> | F1 | 0.548 | 0.544 |
+> | 승인율 (전체 / 씬파일러) | 86.9% / 74.7% | 86.9% / 75.9% |
+> | 승인자 부도율 | 1.46% | 1.49% |
+> | 연령대 EO 격차 | 0.121 | 0.025 |
+>
+> SHAP 상위 10개에서 연령은 8위 (0.214) 에서 10위 (0.145) 로 내려갔다. 그림 12 와 `reports/shap_global_top10.csv` 는 v2.0 기준이다. 아래 최종 모델 절의 수치는 v1.0 이다.
+
 - 코드: `src/models/train.py` (실행: `python -m src.models.train --stage all`, 약 13분), 설정: `configs/train.yaml`, 점수 체계: `configs/scoring.yaml`
 - 그림과 SHAP: `python notebooks/model_report.py` (그림 11, 12, `reports/shap_global_top10.csv`)
 - 결과: `reports/final_summary.json` (공식), `reports/model_comparison.csv`, `reports/monotonic_results.csv`, `reports/grade_table.csv`, `reports/cv_fold_auc.csv`
-- 모델: `models/xgboost_v1.0.joblib`. MLflow 안내: `reports/mlflow_schema_ko.md`
+- 모델: `models/xgboost_v2.0.joblib` (완화 전 v1.0 도 보관). MLflow 안내: `reports/mlflow_schema_ko.md`
 
 ## 1. 실험 설정
 
@@ -105,7 +120,7 @@ YAML `monotone` 필드의 제약 13개: 사용률, 연체 횟수 3개, 부채비
 ## 7. MLflow와 모델 파일
 
 - 알고리즘별 실험 (`nextstep-lr`, `nextstep-lgbm`, `nextstep-xgb`)과 `nextstep-final`, `nextstep-audit`. 모든 실행에 파라미터, AUC, KS, F1을 기록하며, 알고리즘별 최고 실행과 최종 실행에는 signature와 input example이 있는 모델 아티팩트가 있습니다.
-- 배포 모델은 `models/xgboost_v1.0.joblib`로 저장합니다 (버전은 `configs/train.yaml`). 모델 레지스트리: 윤제진.
+- 배포 모델은 `models/xgboost_v2.0.joblib`로 저장합니다 (버전은 `configs/train.yaml`). 모델 레지스트리: 윤제진.
 
 ## 8. 한계
 

@@ -1,6 +1,9 @@
 """Bias mitigation for one protected attribute (default: age band), two methods.
 
-1. Threshold adjustment (post-processing): keep the shipped model, give each group its own
+"Before" is the model without mitigation: fairness.mitigation.baseline_model (models/xgboost_v1.0.joblib
+since the shipped v2.0 model is the reweighted one), or the shipped model when that key is empty.
+
+1. Threshold adjustment (post-processing): keep the unmitigated model, give each group its own
    approval cutoff. Cutoffs are chosen on validation-set scores from the shipped model's setup
    refit on train only (the shipped model was fit on train + validation, so its validation scores
    are in-sample), then applied once to the shipped model's test-set scores.
@@ -226,8 +229,13 @@ def main() -> None:
     y_val, y_test = val[target].to_numpy(), test[target].to_numpy()
     groups_val, groups_test = protected_groups(val), protected_groups(test)
 
-    # Before: shipped model, single cutoff
-    dec_test = score(test)
+    # Before: the model without mitigation, single cutoff. Since v2.0 the shipped model is the
+    # reweighted one, so "before" is the kept v1.0 file (fairness.mitigation.baseline_model).
+    import joblib
+
+    baseline_rel = mcfg.get("baseline_model")
+    baseline = joblib.load(PROJECT_ROOT / baseline_rel) if baseline_rel else None
+    dec_test = score(test, baseline)
     before = evaluate(dec_test["approved"], y_test, groups_test, fair_cfg, dec_test["pd"])
 
     # 1. Threshold adjustment: choose on validation, apply once to test.
@@ -263,11 +271,16 @@ def main() -> None:
         "weights": weight_table(tv_groups, train_val[target], weights),
         "decisions_changed": int((dec_rw["approved"] != dec_test["approved"]).sum()),
     }
+    # Is the reweighted refit the model the API serves? (true since v2.0)
+    dec_shipped = score(test)
+    reweighting["matches_shipped_model"] = bool(
+        np.allclose(dec_rw["pd"].to_numpy(), dec_shipped["pd"].to_numpy(), atol=1e-6))
 
     report = {
         "attribute": attr,
         "evaluated_on": "test",
         "rows": len(test),
+        "before_model": baseline_rel or "shipped model",
         "rule": {
             "di_band": fair_cfg["di_ratio_bounds"],
             "eo_limit": fair_cfg["equalized_odds_max_diff"],

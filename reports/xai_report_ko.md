@@ -2,7 +2,9 @@
 
 > 교육용으로만 사용합니다. 실제 금융 의사결정에 사용하지 마십시오. 대안 데이터는 시뮬레이션 값이며, 시뮬레이터가 모든 행에 타깃을 사용하므로 대안 변수의 영향은 실제보다 큽니다.
 
-- 대상: 배포 모델 (`models/xgboost_v1.0.joblib`, XGBoost, 변수 21개, 단조 제약 13개). 전역 해석은 **test 세트** 22,500명.
+> **v2.0 (2026. 11. 30.):** 그림 13~15 와 `reports/shap_global_top10.csv` 는 v2.0 (연령대 가중치 재학습) 기준으로 다시 만들었다. 연령의 평균 |SHAP| 은 0.214 → 0.145 로 줄어 8위에서 10위로 내려갔다. 거절 예시 고객은 v2.0 에서 승인되어 `spending_consistency` 를 68 → 55 로 바꿨다 (461점, 거절). 본문 수치는 v1.0 이다.
+
+- 대상: 배포 모델 (`models/xgboost_v2.0.joblib`, XGBoost, 변수 21개, 단조 제약 13개). 전역 해석은 **test 세트** 22,500명.
 - 코드: `src/explainer/shap_explainer.py` (TreeExplainer), `src/explainer/global_shap.py` (전역 그림), `src/explainer/waterfall.py` (개별 고객 그림), `src/explainer/reasons.py` (거절 사유 문장). 설정: `configs/config.yaml`의 `explainer`.
 - 실행: `python -m src.explainer.global_shap`, `python -m src.explainer.waterfall` (한글 폰트 전달 방법은 README 참고). API: `POST /explain` (지역 해석, 거절 사유), `GET /explain/global` (전역 Top 10), `GET /explain/global/summary-plot` (Summary Plot 이미지). 대시보드: "XAI 분석" 탭 (Summary Plot 이미지, 입력한 고객의 Waterfall, 거절 사유).
 - 그림: `reports/figures/13_shap_summary_{ko,en}.png`, `reports/figures/14_shap_dependence_{ko,en}.png`, `reports/figures/15_shap_waterfall_{rejected,approved}_{ko,en}.png`.

@@ -2,10 +2,22 @@
 
 > Educational use only. Not for real financial decisions. The alternative variables are simulated.
 
+> **v2.0 (2026-11-30):** the files in `reports/recourse/` are recomputed for the shipped v2.0 model (age-band reweighting). 2,953 rejected applicants (425 thin-filers). Figures in the text below are v1.0.
+>
+> | Horizon | v1.0 | v2.0 |
+> |---|---|---|
+> | 6 months | 69.5% | 69.8% |
+> | 9 months | 81.0% | 81.7% |
+> | 12 months | 87.9% | 87.3% |
+> | 18 months | 91.2% | 89.98% |
+> | 24 months | 91.8% | 90.5% |
+>
+> With v2.0 the 90% goal is met only at 24 months. Mean approval probability of 18-month paths under retraining: 92.1% → 89.3%.
+
 - Code: `src/explainer/recourse.py`. Tests: `tests/test_recourse.py`. Settings: `explainer.recourse` in `configs/config.yaml`.
 - Run: `python -m src.explainer.recourse` (dev container, about 7 minutes on 16 cores). Pilot: `--limit 100`.
 - Figures: `reports/recourse/summary.json`, paths per applicant in `reports/recourse/paths_{6,9,12,18,24}m.csv`. MLflow: experiment `nextstep-recourse`, run `dice_horizons`.
-- Scope: the 2,941 applicants the shipped model (`models/xgboost_v1.0.joblib`) rejects on the **test set** (score below 475), 446 of them thin-filers.
+- Scope: the 2,941 applicants the v1.0 model (`models/xgboost_v1.0.joblib`) rejects on the **test set** (score below 475), 446 of them thin-filers.
 - Path rule: score **495 or higher** (`recourse_target_score` in `configs/scoring.yaml`), **at most 3** changed variables, horizons of 6 / 9 / 12 / 18 / 24 months. Charter target: coverage of at least 90%.
 
 ## Summary

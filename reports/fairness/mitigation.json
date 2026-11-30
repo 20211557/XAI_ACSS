@@ -2,6 +2,7 @@
   "attribute": "age_band",
   "evaluated_on": "test",
   "rows": 22500,
+  "before_model": "models/xgboost_v1.0.joblib",
   "rule": {
     "di_band": [
       0.8,
@@ -410,7 +411,8 @@
           "defaulted": 1.7685
         }
       },
-      "decisions_changed": 598
+      "decisions_changed": 598,
+      "matches_shipped_model": true
     }
   }
 }

@@ -33,8 +33,8 @@
 - Late-payment counts: "cannot decrease" (charter rule). Age: feature, no monotonic constraint (protected).
 - Monotonic constraints: only from the `monotone` field in the YAML (13 constraints). Model output = probability of default.
 - Scoring: approval at score >= 475 (fixed rule, scoring.yaml); recourse target 495.
-- Model file: models/xgboost_v1.0.joblib (version in configs/train.yaml). MLflow: one experiment per algorithm + final + audit; MLFLOW_TRACKING_URI.
-- Open items for teammates: age-band EO gap 0.121 > 0.10 (체민규, mitigated in src/fairness: reweighting 0.025, not deployed; reports/fairness_report_ko.md); recourse coverage at target 495 (체민규, DiCE done: src/explainer/recourse.py, reports/recourse_report_ko.md; 12 months 87.9% < 90%, 18 months 91.2%, 24 months 91.8%; which horizon is official is a team decision); grey zone around 475 (team); Model Registry (윤제진, done: src/models/registry.py); ANOVA (체민규, done: reports/anova_report_ko.md; test 2 compares algorithms within combined features).
+- Model file: models/xgboost_v2.0.joblib (version in configs/train.yaml). v2.0 = v1.0 setup + age-band reweighting (team meeting 2026-11-26, fairness_reweighting in train.yaml); v1.0 kept as models/xgboost_v1.0.joblib and reports/final_summary_v1.0.json for the before/after comparison. MLflow: one experiment per algorithm + final + audit; MLFLOW_TRACKING_URI.
+- Open items for teammates: age-band EO gap: fixed in v2.0 by reweighting (0.121 -> 0.025); 체민규 reruns DiCE, fairness/mitigation (before = v1.0), SHAP, ANOVA on v2.0; recourse coverage at target 495 (체민규, DiCE done: src/explainer/recourse.py, reports/recourse_report_ko.md; v2.0: 12 months 87.3%, 18 months 89.98% (just under 90%), 24 months 90.5%; v1.0 was 87.9 / 91.2 / 91.8%; which horizon is official is a team decision); grey zone around 475 (team); Model Registry (윤제진, done: src/models/registry.py); ANOVA (체민규, done: reports/anova_report_ko.md; test 2 compares algorithms within combined features).
 
 ## Required targets (from the team charter)
 - AUC >= 0.78, KS >= 0.28, thin-filer AUC lift >= +0.03 (with vs. without alternative data), PSI < 0.1.
@@ -62,7 +62,7 @@ src/models/      train.py, evaluate.py, scoring.py, german.py, registry.py (Mode
 src/explainer/, src/fairness/, src/statistics/   planned (체민규)
 src/api/, src/dashboard/                         FastAPI + Streamlit (윤제진); dashboard never loads models
 tests/
-models/          xgboost_v1.0.joblib (served by the API via MODEL_NAME/MODEL_VERSION)
+models/          xgboost_v2.0.joblib (served by the API via MODEL_NAME/MODEL_VERSION), xgboost_v1.0.joblib (before mitigation)
 reports/         figures/, results tables, KO/EN reports, team handoff files
 notebooks/       report, figure and audit scripts; no logic that src/ depends on
 Dockerfile, docker-compose.yml   mlflow / api / dashboard services + dev profile

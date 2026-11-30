@@ -1,6 +1,8 @@
 # Model Audit Report: Recourse, Fairness, Stability, Sensitivity
 
-> Educational use only. Not for real financial decisions. The audit changes nothing: configs, the shipped model (`models/xgboost_v1.0.joblib`) and the training MLflow runs stay as they are.
+> Educational use only. Not for real financial decisions. The audit changes nothing: configs, the shipped model (`models/xgboost_v2.0.joblib`) and the training MLflow runs stay as they are.
+
+> **v2.0 (2026-11-30):** `reports/audit/*.json` is recomputed on v2.0 (stability refits use the same weights). Main changes (v1.0 → v2.0): path coverage (495, 12 months) 87.9% → 87.3%, age-band EO gap 0.121 → 0.025 (pass), near-cutoff decision flips on retraining 26.8% → 27.9%. Figures in the text below are v1.0.
 
 - Code: `notebooks/audit.py` (run `python notebooks/audit.py`, about 3 minutes). Numbers: `reports/audit/*.json`. MLflow: `nextstep-audit`, one run per check.
 - Every check uses the official split (`data/processed/split.csv`): decisions and paths on the **test set**, retraining on train + validation. The earlier 80/20 holdout re-selection is dropped; the official split replaces it.

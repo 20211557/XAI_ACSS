@@ -266,8 +266,16 @@ def train_variant(tv: pd.DataFrame, seed: int, params: dict | None = None):
     if params:
         cfg["models"][FINAL["model"]].update(params)
     y = sub[TARGET].to_numpy()
+    # v2.0: refit with the same age-band reweighting as the shipped model, so stability is
+    # measured for the setup that is actually deployed
+    rw = SUMMARY.get("fairness_mitigation")
+    fit_kw = {}
+    if rw:
+        from src.fairness.data import protected_groups
+        from src.fairness.mitigation import reweighing_weights
+        fit_kw["model__sample_weight"] = reweighing_weights(protected_groups(sub)[rw["attribute"]], y)
     return make_estimator(FINAL["model"], FEATS, FINAL["resampling"], cfg, y, FINAL_MONO,
-                          FINAL["calibrated"]).fit(sub[FEATS].astype(float), y)
+                          FINAL["calibrated"]).fit(sub[FEATS].astype(float), y, **fit_kw)
 
 
 def check_stability(tv, test, deployed, paths) -> dict:
