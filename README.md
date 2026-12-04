@@ -75,7 +75,7 @@ docker compose up --build   # docker-compose up 도 동일
 `BIND_ADDRESS=0.0.0.0` 과 `BIND_ADDRESS_V6=::` 을 넣는다. MLflow 는 인증이 없으므로 시연이 끝나면 되돌린다.
 
 **MLflow 스냅샷:** `mlflow_data/` 는 git 대상이 아니다. 그래서 mlflow 서비스는 처음 시작할 때 `mlflow_data/` 가 비어 있으면
-레포의 스냅샷 `mlflow_seed/` 를 복사한다 (2026-10-20 학습: 실험 4개, 실행 30개, `xai-credit-scoring@production`).
+레포의 스냅샷 `mlflow_seed/` 를 복사한다 (실험 4개, 실행 31개, 등록 모델 `xai-credit-scoring`: version 2 = v2.0 (2026-11-30 학습) 이 `@production`, version 1 = v1.0 (2026-10-20 학습) 은 Archived).
 clone 직후에도 MLflow UI 에서 실험과 등록 모델을 볼 수 있다. 이미 기록이 있으면 건드리지 않는다.
 
 **MLflow UI 보는 법:** MLflow 3.16 UI 는 처음 열면 GenAI 모드(트레이스 화면)라 실험이 비어 보인다. 왼쪽 위에서
@@ -85,7 +85,9 @@ clone 직후에도 MLflow UI 에서 실험과 등록 모델을 볼 수 있다. �
 [nextstep-lgbm](http://localhost:5000/#/experiments/2/runs?workflowType=machine_learning) ·
 [nextstep-xgb](http://localhost:5000/#/experiments/3/runs?workflowType=machine_learning) ·
 [nextstep-final](http://localhost:5000/#/experiments/4/runs?workflowType=machine_learning) ·
-[등록 모델](http://localhost:5000/#/models/xai-credit-scoring)
+[등록 모델](http://localhost:5000/#/models/xai-credit-scoring).
+`nextstep-final` 에는 모델 버전마다 최종 실행이 하나씩 있고, 실행 이름 끝의 버전으로 구분한다
+(`xgb__both__none__mono-full__final__v2.0`, `...__final__v1.0`).
 
 ### 2. 데이터 파이프라인과 모델 학습 (dev 컨테이너)
 

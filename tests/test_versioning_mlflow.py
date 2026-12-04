@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 
 from src.data.features import feature_sets
-from src.models.train import model_path, resolve_tracking_uri
+from src.models.train import final_run_name, model_path, resolve_tracking_uri
 from tests.helpers import ROOT, final_model_path, load_yaml, require
 
 CFG = load_yaml("train.yaml")
@@ -25,6 +25,24 @@ def test_versioned_final_model_file_exists():
 def test_no_unversioned_model_files():
     for p in (ROOT / "models").glob("*.joblib"):
         assert re.fullmatch(r"[a-z_]+_v\d+\.\d+\.joblib", p.name), f"unversioned model file: {p.name}"
+
+
+def test_final_run_name_ends_with_model_version():
+    """Final runs of every version share one experiment; the version suffix tells them apart."""
+    cfg = {**CFG, "model_version": "9.9"}
+    cases = [
+        (("xgb", "none", True, [], False), "xgb__both__none__mono-full__final__v9.9"),
+        (("lgbm", "smote", None, [], True), "lgbm__both__smote__mono-none__platt__final__v9.9"),
+        (("xgb", "none", True, ["DebtRatio"], False),
+         "xgb__both__none__mono-no-debtratio__final__v9.9"),
+    ]
+    for args, expected in cases:
+        assert final_run_name(cfg, *args) == expected
+    summary = json.loads((ROOT / CFG["outputs"]["final_summary"]).read_text())
+    w = summary["winner"]
+    args = (w["model"], w["resampling"], bool(w["monotone"]), w["dropped_constraints"],
+            w["calibrated"])
+    assert summary["mlflow_run_name"] == final_run_name(CFG, *args)
 
 
 def test_tracking_uri_from_env(monkeypatch):

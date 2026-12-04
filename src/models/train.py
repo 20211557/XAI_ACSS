@@ -189,6 +189,18 @@ def model_path(cfg: dict, model: str) -> Path:
     return ROOT / rel
 
 
+def final_run_name(cfg: dict, model: str, resampling: str, mono, dropped, calibrate: bool) -> str:
+    """MLflow run name of the final model. It ends in the model version
+    (e.g. xgb__both__none__mono-full__final__v2.0) so the final runs of different versions,
+    which share one experiment, can be told apart in the MLflow UI run list."""
+    if not mono:
+        mono_set = "none"
+    else:
+        mono_set = "full" if not dropped else "no-" + "-".join(d.lower()[:12] for d in dropped)
+    platt = "__platt" if calibrate else ""
+    return f"{model}__both__{resampling}__mono-{mono_set}{platt}__final__v{cfg['model_version']}"
+
+
 def data_md5(cfg: dict) -> str:
     return hashlib.md5((ROOT / cfg["data"]).read_bytes()).hexdigest()[:8]
 
@@ -477,7 +489,7 @@ def stage_final(train, val, test, cfg, fs, comparison, monotonic) -> dict:
     }
 
     use_experiment(cfg, "final")
-    run_name = f"{name}__both__{res}__mono-{'none' if not mono else ('full' if not dropped else 'no-' + '-'.join(d.lower()[:12] for d in dropped))}{'__platt' if calibrate else ''}__final"
+    run_name = final_run_name(cfg, name, res, mono, dropped, calibrate)
     with mlflow.start_run(run_name=run_name):
         mlflow.set_tags({"step": "5", "stage": "final", "owner": "wonbin", "trained_on": "train+validation",
                          "evaluated_on": "test"})
