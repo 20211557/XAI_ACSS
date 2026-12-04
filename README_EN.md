@@ -75,7 +75,7 @@ same network, put `BIND_ADDRESS=0.0.0.0` and `BIND_ADDRESS_V6=::` in `.env`. MLf
 back after the demo.
 
 **MLflow snapshot:** `mlflow_data/` is not committed. On first start, if `mlflow_data/` is empty, the mlflow service copies
-the committed snapshot `mlflow_seed/` into it (2026-10-20 training: 4 experiments, 30 runs, `xai-credit-scoring@production`).
+the committed snapshot `mlflow_seed/` into it (4 experiments, 31 runs, registered model `xai-credit-scoring`: version 2 = v2.0 (trained 2026-11-30) is `@production`, version 1 = v1.0 (trained 2026-10-20) is Archived).
 So the MLflow UI shows the experiments and the registered model right after a clone. An existing store is never touched.
 
 **Viewing the MLflow UI:** the MLflow 3.16 UI first opens in GenAI mode (traces view), so experiments look empty. Click
@@ -86,7 +86,9 @@ snapshot):
 [nextstep-lgbm](http://localhost:5000/#/experiments/2/runs?workflowType=machine_learning) ·
 [nextstep-xgb](http://localhost:5000/#/experiments/3/runs?workflowType=machine_learning) ·
 [nextstep-final](http://localhost:5000/#/experiments/4/runs?workflowType=machine_learning) ·
-[registered model](http://localhost:5000/#/models/xai-credit-scoring)
+[registered model](http://localhost:5000/#/models/xai-credit-scoring).
+`nextstep-final` holds one final run per model version; the version at the end of the run name tells them apart
+(`xgb__both__none__mono-full__final__v2.0`, `...__final__v1.0`).
 
 ### 2. Data pipeline and training (dev container)
 

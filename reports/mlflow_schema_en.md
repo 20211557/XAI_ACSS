@@ -19,7 +19,7 @@
 | `nextstep-lr` | 9 comparison runs | `lr__{features}__{resampling}` |
 | `nextstep-lgbm` | 9 comparison runs + monotonic runs | `lgbm__...`, monotonic: `lgbm__both__{resampling}__mono-{set}` |
 | `nextstep-xgb` | 9 comparison runs + monotonic runs | `xgb__...`, monotonic: `xgb__both__{resampling}__mono-{set}` |
-| `nextstep-final` | 1 | `{model}__both__{resampling}__mono-{set}[__platt]__final`; currently `xgb__both__none__mono-full__final` |
+| `nextstep-final` | 1 per model version (now v1.0, v2.0) | `{model}__both__{resampling}__mono-{set}[__platt]__final__v{model_version}`; currently `xgb__both__none__mono-full__final__v2.0` (v1.0 is `...__final__v1.0`). The version at the end tells the runs apart in the run list |
 | `nextstep-audit` | audit runs (Step 7) | |
 
 Values: features = `gmsc`, `alt`, `both`; resampling = `none`, `class_weight`, `smote`. Comparison runs use 5-fold CV inside the **train** split; monotonic runs are evaluated on **validation**; the final run is trained on train+validation and evaluated once on **test** (split defined by `data/processed/split.csv`).

@@ -19,7 +19,7 @@
 | `nextstep-lr` | 비교 실행 9개 | `lr__{features}__{resampling}` |
 | `nextstep-lgbm` | 비교 실행 9개 + 단조 제약 실행 | `lgbm__...`, 단조: `lgbm__both__{resampling}__mono-{set}` |
 | `nextstep-xgb` | 비교 실행 9개 + 단조 제약 실행 | `xgb__...`, 단조: `xgb__both__{resampling}__mono-{set}` |
-| `nextstep-final` | 1 | `{model}__both__{resampling}__mono-{set}[__platt]__final`, 현재 `xgb__both__none__mono-full__final` |
+| `nextstep-final` | 모델 버전마다 1개 (현재 v1.0, v2.0) | `{model}__both__{resampling}__mono-{set}[__platt]__final__v{model_version}`, 현재 `xgb__both__none__mono-full__final__v2.0` (v1.0은 `...__final__v1.0`). 이름 끝의 버전으로 실행 목록에서 구분합니다 |
 | `nextstep-audit` | 점검 실행 (7단계) | |
 
 값: features = `gmsc`, `alt`, `both`; resampling = `none`, `class_weight`, `smote`. 비교 실행은 **train** 분할 안의 5겹 교차검증, 단조 제약 실행은 **validation**에서 평가, 최종 실행은 train+validation으로 학습하고 **test**에서 한 번만 평가합니다 (분할은 `data/processed/split.csv`).
