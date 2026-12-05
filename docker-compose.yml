@@ -22,7 +22,7 @@ x-common-env: &common-env
   LOG_LEVEL: ${LOG_LEVEL:-INFO}
   MLFLOW_TRACKING_URI: http://mlflow:5000   # 실험 이름은 configs/train.yaml (mlflow.experiments)
   MODEL_NAME: ${MODEL_NAME:-xgboost}
-  MODEL_VERSION: ${MODEL_VERSION:-v1.0}
+  MODEL_VERSION: ${MODEL_VERSION:-v2.0}
 
 services:
   # ---------------------------------------------------------------------------

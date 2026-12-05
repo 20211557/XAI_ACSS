@@ -68,3 +68,23 @@ def test_seed_artifacts_are_portable_and_present(db):
     final = db.execute("select r.artifact_uri from runs r join tags t on t.run_uuid = r.run_uuid "
                        "where t.key = 'stage' and t.value = 'final'").fetchall()
     assert final and all(artifact_dir(u).is_dir() for (u,) in final)
+
+
+def test_seed_final_run_names_carry_their_model_version(db):
+    """v1.0 and v2.0 final runs share nextstep-final: the name suffix tells them apart in the UI."""
+    rows = db.execute(
+        "select r.name, p.value from runs r "
+        "join tags t on t.run_uuid = r.run_uuid and t.key = 'stage' and t.value = 'final' "
+        "join params p on p.run_uuid = r.run_uuid and p.key = 'model_version' "
+        f"where r.{ACTIVE}").fetchall()
+    assert rows, "no final runs in the seed"
+    for name, version in rows:
+        assert name.endswith(f"__final__v{version}"), name
+    summary = json.loads((ROOT / CFG["outputs"]["final_summary"]).read_text())
+    assert summary["mlflow_run_name"] in {name for name, _ in rows}
+    # The registry copies the run name into a version tag (src/models/registry.py): keep them equal
+    tags = db.execute(
+        "select t.value, r.name from model_version_tags t join model_versions v "
+        "on v.name = t.name and v.version = t.version join runs r on r.run_uuid = v.run_id "
+        "where t.key = 'run_name'").fetchall()
+    assert tags and all(tag == name for tag, name in tags), tags

@@ -2,10 +2,12 @@
 
 > 교육용으로만 사용합니다. 실제 금융 의사결정에 사용하지 마십시오. 성별은 부도와 독립으로 만든 시뮬레이션 값입니다.
 
+> **v2.0 (2026. 11. 30.):** 배포 모델은 B (가중치 재학습) 를 적용한 `xgboost_v2.0` 이다. 연령대 EO 격차 0.121 → 0.025, DI 0.832 → 0.912, AUC 0.9492 → 0.9458. 아래 "적용 전" 은 v1.0, "B 적용 후" 는 현재 배포 모델이다. `GET /fairness` 는 v2.0 기준이다.
+
 - 코드: `src/fairness/` (지표 `metrics.py`, 완화 `mitigation.py`, 입력 준비 `data.py`). 테스트: `tests/test_fairness_metrics.py`, `tests/test_fairness_mitigation.py`.
 - 실행: `python -m src.fairness` (몇 초), `python -m src.fairness.mitigation` (약 1~2분, 대부분 재학습 시간).
 - 수치: `reports/fairness/fairness_metrics.json`, `reports/fairness/mitigation.json`. API: `GET /fairness`, `GET /fairness/mitigation`.
-- 대상: 배포 모델 (`models/xgboost_v1.0.joblib`)의 **테스트 세트** 결정 (22,500명). 승인 = 점수 475 이상 (`configs/scoring.yaml`).
+- 대상: 완화 전 모델 (`models/xgboost_v1.0.joblib`)의 **테스트 세트** 결정 (22,500명). 승인 = 점수 475 이상 (`configs/scoring.yaml`).
 - 기준 (과제 체크리스트, `configs/config.yaml`의 `fairness`): **DI Ratio 0.8 이상, Equalized Odds 격차 0.10 이하.**
 
 ## 요약
@@ -146,7 +148,7 @@ A는 점수를 바꾸지 않으므로 AUC가 같습니다.
 - **B는 여유 있게 통과합니다** (0.025). 55세 이상의 FPR을 0.269에서 0.178로 낮추고, 20~34세의 승인을 늘려 집단 간 차이를 양쪽에서 줄였습니다. 대신 20~34세 부도자의 승인도 0.149에서 0.191로 늘었습니다. 그래서 전체 승인자 부도율이 0.03%p 올랐습니다.
 - **B를 권장안으로 채택합니다.** (1) EO 격차가 A보다 작고 (0.025 대 0.039), (2) 결정 단계에서 나이별로 다른 기준을 쓰지 않으며, (3) 승인자 부도율 상승이 A보다 작습니다 (+0.03%p 대 +0.04%p). 대가는 AUC −0.003입니다.
 - A의 결과는 비교로 남깁니다. A는 AUC 손실이 없지만, 결정에 나이를 직접 쓰고 승인자 부도율 조건이 test에서는 지켜지지 않았습니다.
-- **배포 모델에는 적용하지 않았습니다.** API와 대시보드가 쓰는 모델은 완화 적용 전 모델 (`models/xgboost_v1.0.joblib`)이고, 이 리포트의 "적용 전" 수치가 서비스 수치입니다. B를 배포하려면 재학습, 모델 등록, 성능 수치와 SHAP 그림, 승인 경로를 모두 다시 만들어야 하므로 팀 결정으로 남깁니다.
+- **B를 배포 모델에 적용했습니다 (v2.0, 2026. 11. 26. 팀 회의).** API와 대시보드는 `models/xgboost_v2.0.joblib` 을 쓰며, 이 리포트의 "B 적용 후" 수치가 서비스 수치입니다. `python -m src.fairness.mitigation` 은 "적용 전"으로 보관한 v1.0 을 쓰고 (`configs/config.yaml` 의 `fairness.mitigation.baseline_model`), 다시 학습한 B 가 배포 모델과 같은지 `matches_shipped_model` 로 확인합니다 (true).
 
 ## 6. 한계
 

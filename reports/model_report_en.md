@@ -2,10 +2,25 @@
 
 > Educational use only. Not for real financial decisions. The alternative variables are simulated from the real outcome for every row, including the test set (as in the mission's example), so results with alternative data are optimistic. The GMSC-only model is the realistic reference.
 
+> **v2.0 (2026-11-30, team meeting 6):** the final model is retrained with age-band reweighting (Kamiran and Calders 2012, `fairness_reweighting` in `configs/train.yaml`). Model comparison and monotonic constraints (sections 1 to 4) are unchanged; only the final model's figures change. Final figures: `reports/final_summary.json` (v2.0); v1.0 in `reports/final_summary_v1.0.json`.
+>
+> | Test set | v1.0 | v2.0 |
+> |---|---|---|
+> | AUC | 0.9492 | 0.9458 |
+> | KS | 0.760 | 0.745 |
+> | Thin-filer AUC lift | +0.071 | +0.078 |
+> | PSI | 0.0004 | 0.0003 |
+> | F1 | 0.548 | 0.544 |
+> | Approval rate (all / thin) | 86.9% / 74.7% | 86.9% / 75.9% |
+> | Default rate among approved | 1.46% | 1.49% |
+> | Age-band EO gap | 0.121 | 0.025 |
+>
+> In the SHAP top 10, age falls from 8th (0.214) to 10th (0.145). Figure 12 and `reports/shap_global_top10.csv` are v2.0. Figures in the final-model section below are v1.0.
+
 - Code: `src/models/train.py` (run `python -m src.models.train --stage all`, about 13 minutes), settings in `configs/train.yaml`, scoring in `configs/scoring.yaml`
 - Figures and SHAP: `python notebooks/model_report.py` (figures 11 and 12, `reports/shap_global_top10.csv`)
 - Results: `reports/final_summary.json` (official), `reports/model_comparison.csv`, `reports/monotonic_results.csv`, `reports/grade_table.csv`, `reports/cv_fold_auc.csv`
-- Model: `models/xgboost_v1.0.joblib`. MLflow guide: `reports/mlflow_schema_en.md`
+- Model: `models/xgboost_v2.0.joblib` (v1.0 before mitigation kept). MLflow guide: `reports/mlflow_schema_en.md`
 
 ## 1. Setup
 
@@ -105,7 +120,7 @@ Approval rate: 86.9% overall, **74.7% for thin-filers**, 88.0% for others. Defau
 ## 7. MLflow and the model file
 
 - One experiment per algorithm (`nextstep-lr`, `nextstep-lgbm`, `nextstep-xgb`), plus `nextstep-final` and `nextstep-audit`. Every run logs parameters, AUC, KS and F1; the best run of each algorithm and the final run hold a model artifact with signature and input example.
-- The shipped model is saved as `models/xgboost_v1.0.joblib` (version in `configs/train.yaml`). Model Registry: 윤제진.
+- The shipped model is saved as `models/xgboost_v2.0.joblib` (version in `configs/train.yaml`). Model Registry: 윤제진.
 
 ## 8. Limitations
 

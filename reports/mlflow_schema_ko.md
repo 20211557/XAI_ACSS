@@ -19,7 +19,7 @@
 | `nextstep-lr` | 비교 실행 9개 | `lr__{features}__{resampling}` |
 | `nextstep-lgbm` | 비교 실행 9개 + 단조 제약 실행 | `lgbm__...`, 단조: `lgbm__both__{resampling}__mono-{set}` |
 | `nextstep-xgb` | 비교 실행 9개 + 단조 제약 실행 | `xgb__...`, 단조: `xgb__both__{resampling}__mono-{set}` |
-| `nextstep-final` | 1 | `{model}__both__{resampling}__mono-{set}[__platt]__final`, 현재 `xgb__both__none__mono-full__final` |
+| `nextstep-final` | 모델 버전마다 1개 (현재 v1.0, v2.0) | `{model}__both__{resampling}__mono-{set}[__platt]__final__v{model_version}`, 현재 `xgb__both__none__mono-full__final__v2.0` (v1.0은 `...__final__v1.0`). 이름 끝의 버전으로 실행 목록에서 구분합니다 |
 | `nextstep-audit` | 점검 실행 (7단계) | |
 
 값: features = `gmsc`, `alt`, `both`; resampling = `none`, `class_weight`, `smote`. 비교 실행은 **train** 분할 안의 5겹 교차검증, 단조 제약 실행은 **validation**에서 평가, 최종 실행은 train+validation으로 학습하고 **test**에서 한 번만 평가합니다 (분할은 `data/processed/split.csv`).
@@ -36,7 +36,7 @@
 ## 모델 아티팩트
 
 - **알고리즘별:** 각 알고리즘의 최고 `both` 실행에 train 분할 전체로 다시 학습한 모델 아티팩트가 있습니다.
-- **최종:** 최종 실행에 배포 모델이 있습니다 (`models/xgboost_v1.0.joblib`로도 저장, 모델 버전 1.0).
+- **최종:** 최종 실행에 배포 모델이 있습니다 (`models/xgboost_v2.0.joblib`로도 저장, 모델 버전 2.0. v1.0 은 레지스트리 버전 1, 현재 Archived).
 - 모든 아티팩트에 **signature** (입력 21열, 출력 = 확률 2열)와 **input_example** (변수 열의 학습 데이터 5행)이 있습니다.
 - pyfunc는 클래스 라벨이 아니라 `predict_proba`를 반환하며, 1번 열이 PD입니다.
 - MLflow는 skops로 저장하며, 모델 자신의 클래스를 저장 시 신뢰 목록에 넣었습니다 (imblearn.pipeline.Pipeline, numpy.dtype, xgboost.core.Booster, xgboost.sklearn.XGBClassifier).
@@ -58,7 +58,7 @@ pd_ = model.predict(example)[:, 1]                            # 부도 확률
 - **stage 태그:** 과제 문구("Production 또는 Staging 태그")에 맞춰 버전 태그 `stage`도 붙입니다. alias `production`이면 `Production`, `staging`이면 `Staging`이고, alias가 새 버전으로 옮겨 가면 이전 버전은 `Archived`가 됩니다 (`configs/train.yaml`의 `mlflow.registry.stage_tag`).
 - **헌장 목표:** `test_auc` ≥ 0.78, `test_ks` ≥ 0.28, `test_thin_auc_lift` ≥ 0.03, `test_psi_trainval_vs_test` < 0.1 (`configs/config.yaml`의 `performance_targets`), `mono_auc_loss` ≤ 0.01 (`configs/train.yaml`의 `monotonic.max_auc_loss`). 단조 제약이 없는 모델에는 마지막 항목을 적용하지 않습니다.
 - **버전 태그:** `run_name`, `model_version`, `model_file`, `data_md5`, `test_auc`, `test_ks`, `charter_pass`, `charter_failed`, `stage`.
-- 등록 모델 이름과 alias는 `configs/train.yaml`의 `mlflow.registry`에 있습니다. API는 레지스트리가 아니라 `models/xgboost_v1.0.joblib`을 불러옵니다.
+- 등록 모델 이름과 alias는 `configs/train.yaml`의 `mlflow.registry`에 있습니다. API는 레지스트리가 아니라 `models/xgboost_v2.0.joblib`을 불러옵니다.
 
 ## 입력 열 (21개, 이 순서, 모두 숫자, NaN 허용)
 

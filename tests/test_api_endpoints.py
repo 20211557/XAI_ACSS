@@ -107,10 +107,11 @@ def test_fairness_returns_di_and_equalized_odds_from_fairness_module():
     assert body["is_dummy"] is False
 
 
-def test_fairness_warns_when_thresholds_are_violated():
+def test_fairness_age_band_passes_after_reweighting():
+    """v2.0 is trained with age-band reweighting, so the age-band EO gap (0.121 in v1.0) passes."""
     age = client.get("/fairness", params={"attribute": "age_band"}).json()
 
-    assert age["eo_pass"] is False and age["warnings"]
+    assert age["eo_pass"] is True and age["di_pass"] is True
     assert client.get("/fairness", params={"attribute": "unknown"}).status_code == 422
 
 

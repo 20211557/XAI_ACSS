@@ -4,30 +4,30 @@
       "female": {
         "n": 11287,
         "default_rate": 0.0663,
-        "approval_rate": 0.867,
+        "approval_rate": 0.8652,
         "approval_ci95": [
-          0.8608,
-          0.8733
+          0.8589,
+          0.8715
         ],
-        "tpr_approval_if_repaid": 0.9164,
-        "fpr_approval_if_defaulted": 0.1711
+        "tpr_approval_if_repaid": 0.9145,
+        "fpr_approval_if_defaulted": 0.1698
       },
       "male": {
         "n": 11213,
         "default_rate": 0.0674,
-        "approval_rate": 0.8716,
+        "approval_rate": 0.8724,
         "approval_ci95": [
-          0.8654,
-          0.8778
+          0.8662,
+          0.8786
         ],
-        "tpr_approval_if_repaid": 0.9195,
-        "fpr_approval_if_defaulted": 0.209
+        "tpr_approval_if_repaid": 0.9197,
+        "fpr_approval_if_defaulted": 0.2183
       }
     },
-    "di_ratio_min_over_max": 0.9947,
-    "eo_tpr_diff": 0.0031,
-    "eo_fpr_diff": 0.0379,
-    "eo_gap": 0.0379,
+    "di_ratio_min_over_max": 0.9917,
+    "eo_tpr_diff": 0.0052,
+    "eo_fpr_diff": 0.0485,
+    "eo_gap": 0.0485,
     "di_pass": true,
     "eo_pass": true
   },
@@ -36,43 +36,43 @@
       "20-34": {
         "n": 2970,
         "default_rate": 0.1178,
-        "approval_rate": 0.7737,
+        "approval_rate": 0.8199,
         "approval_ci95": [
-          0.7587,
-          0.7888
+          0.806,
+          0.8337
         ],
-        "tpr_approval_if_repaid": 0.8573,
-        "fpr_approval_if_defaulted": 0.1486
+        "tpr_approval_if_repaid": 0.9038,
+        "fpr_approval_if_defaulted": 0.1914
       },
       "35-54": {
         "n": 9753,
         "default_rate": 0.0837,
-        "approval_rate": 0.8376,
+        "approval_rate": 0.853,
         "approval_ci95": [
-          0.8303,
-          0.8449
+          0.8459,
+          0.86
         ],
-        "tpr_approval_if_repaid": 0.8981,
-        "fpr_approval_if_defaulted": 0.1752
+        "tpr_approval_if_repaid": 0.9124,
+        "fpr_approval_if_defaulted": 0.2022
       },
       "55+": {
         "n": 9777,
         "default_rate": 0.0346,
-        "approval_rate": 0.9299,
+        "approval_rate": 0.8994,
         "approval_ci95": [
-          0.9249,
-          0.935
+          0.8934,
+          0.9053
         ],
-        "tpr_approval_if_repaid": 0.9536,
-        "fpr_approval_if_defaulted": 0.2692
+        "tpr_approval_if_repaid": 0.9252,
+        "fpr_approval_if_defaulted": 0.1775
       }
     },
-    "di_ratio_min_over_max": 0.832,
-    "eo_tpr_diff": 0.0963,
-    "eo_fpr_diff": 0.1206,
-    "eo_gap": 0.1206,
+    "di_ratio_min_over_max": 0.9116,
+    "eo_tpr_diff": 0.0214,
+    "eo_fpr_diff": 0.0247,
+    "eo_gap": 0.0247,
     "di_pass": true,
-    "eo_pass": false
+    "eo_pass": true
   },
   "rule": {
     "di_band": [

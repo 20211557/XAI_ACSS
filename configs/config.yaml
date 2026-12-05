@@ -100,6 +100,8 @@ fairness:
   # Bias Mitigation (python -m src.fairness.mitigation). 기준점은 validation 에서 고르고 test 에서 보고한다
   mitigation:
     attribute: age_band                # 완화 대상 보호 속성 (EO 기준 미달)
+    # 완화 전 모델. v2.0 부터 배포 모델이 가중치 재학습 모델이므로, 완화 전은 보관한 v1.0 이다
+    baseline_model: models/xgboost_v1.0.joblib
     # Threshold Adjustment: 집단별 승인 기준점 후보. 조건(EO, DI, 승인자 부도율 유지)을 지키는
     # 조합 중 승인율이 가장 높은 것을 고른다
     cutoff_grid: {min: 400, max: 550, step: 5}
@@ -163,8 +165,9 @@ api:
     test_curves: test_curves.json          # python -m src.models.curves (test 세트 ROC / PR 곡선)
     recourse_summary: recourse/summary.json  # python -m src.explainer.recourse (test 세트 거절자, 기간별)
     recourse_approval: recourse/approval_probability.json  # python -m src.models.path_robustness
-  # POST /recourse 의 기본 기간 (개월). 대시보드는 이 기간으로 고정한다. 18개월은 경로 커버리지가
-  # 목표 90% 를 처음 넘는 기간이다. 고를 수 있는 기간은 explainer.recourse.horizons_months
+  # POST /recourse 의 기본 기간 (개월). 대시보드는 이 기간으로 고정한다. v1.0 에서 18개월은 경로 커버리지가
+  # 목표 90% 를 처음 넘는 기간이었다 (91.2%). v2.0 은 18개월 89.98%, 24개월 90.5% (팀 결정 필요).
+  # 고를 수 있는 기간은 explainer.recourse.horizons_months
   recourse_default_horizon: 18
   # ROC / PR 곡선에서 고를 기준점 수 (python -m src.models.curves). 예측 부도 건수를 로그 간격으로
   # 나눠 곡선이 빠르게 변하는 낮은 FPR 구간에 점을 더 둔다

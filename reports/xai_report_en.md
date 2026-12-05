@@ -2,7 +2,9 @@
 
 > Educational use only. Not for real financial decisions. The alternative data is simulated, and the simulator uses the target for every row, so the effect of the alternative variables is larger than it would be in reality.
 
-- Scope: the shipped model (`models/xgboost_v1.0.joblib`, XGBoost, 21 features, 13 monotone constraints). Global explanations use the **test set**, 22,500 applicants.
+> **v2.0 (2026-11-30):** figures 13 to 15 and `reports/shap_global_top10.csv` are rebuilt for v2.0 (age-band reweighting). Age's mean |SHAP| falls from 0.214 to 0.145 (8th to 10th). The rejected example is approved by v2.0, so its `spending_consistency` was changed from 68 to 55 (461, rejected). Figures in the text are v1.0.
+
+- Scope: the shipped model (`models/xgboost_v2.0.joblib`, XGBoost, 21 features, 13 monotone constraints). Global explanations use the **test set**, 22,500 applicants.
 - Code: `src/explainer/shap_explainer.py` (TreeExplainer), `src/explainer/global_shap.py` (global figures), `src/explainer/waterfall.py` (per-applicant figures), `src/explainer/reasons.py` (rejection reason sentences). Settings: `explainer` in `configs/config.yaml`.
 - Run: `python -m src.explainer.global_shap`, `python -m src.explainer.waterfall` (see the README for passing a Korean font). API: `POST /explain` (local explanation, rejection reasons), `GET /explain/global` (global top 10), `GET /explain/global/summary-plot` (Summary Plot image). Dashboard: "XAI 분석" tab (Summary Plot image, waterfall for the entered applicant, rejection reasons).
 - Figures: `reports/figures/13_shap_summary_{ko,en}.png`, `reports/figures/14_shap_dependence_{ko,en}.png`, `reports/figures/15_shap_waterfall_{rejected,approved}_{ko,en}.png`.

@@ -1,0 +1,134 @@
+{
+  "winner": {
+    "model": "xgb",
+    "resampling": "none",
+    "calibrated": false,
+    "dropped_constraints": [],
+    "monotone": {
+      "RevolvingUtilizationOfUnsecuredLines": 1,
+      "age": 0,
+      "NumberOfTime30-59DaysPastDueNotWorse": 1,
+      "DebtRatio": 1,
+      "MonthlyIncome": -1,
+      "NumberOfOpenCreditLinesAndLoans": 0,
+      "NumberOfTimes90DaysLate": 1,
+      "NumberRealEstateLoansOrLines": 0,
+      "NumberOfTime60-89DaysPastDueNotWorse": 1,
+      "NumberOfDependents": 0,
+      "pastdue_special_code": 0,
+      "income_missing": 0,
+      "income_zero": 0,
+      "util_outlier": 0,
+      "telecom_payment_rate": -1,
+      "utility_payment_rate": -1,
+      "telecom_tenure_months": -1,
+      "insurance_paid_months": -1,
+      "spending_consistency": -1,
+      "regular_payment_count": -1,
+      "app_login_frequency": -1
+    }
+  },
+  "model_version": "2.0",
+  "model_file": "models/xgboost_v2.0.joblib",
+  "trained_on": "train+validation",
+  "evaluated_on": "test",
+  "split_rows": {
+    "train": 104999,
+    "validation": 22500,
+    "test": 22500
+  },
+  "cv_on_train": {
+    "auc_mean": 0.9425,
+    "auc_std": 0.0029,
+    "ks_mean": 0.735,
+    "thin_auc_mean": 0.9391
+  },
+  "test": {
+    "auc": 0.9458,
+    "auc_ci95": [
+      0.9401,
+      0.9502
+    ],
+    "ks": 0.7452,
+    "ks_ci95": [
+      0.7303,
+      0.7637
+    ],
+    "thin_auc": 0.9295,
+    "thin_auc_gmsc_only": 0.8516,
+    "thin_auc_lift": 0.0779,
+    "thin_auc_lift_ci95": [
+      0.0577,
+      0.0999
+    ],
+    "psi_trainval_vs_test": 0.00032,
+    "brier": 0.03598,
+    "precision": 0.4104,
+    "recall": 0.8059,
+    "f1": 0.5439,
+    "f1_ci95": [
+      0.5253,
+      0.5604
+    ],
+    "rows": 22500,
+    "thin_rows": 1761,
+    "thin_defaults": 221
+  },
+  "monotonic_loss_validation": {
+    "loss": -0.0,
+    "ci95": [
+      -0.0012,
+      0.0011
+    ],
+    "evaluated_on": "validation"
+  },
+  "cutoff_rule": "approve if grade in approve_grades (score >= 475), fixed in configs/scoring.yaml",
+  "mean_pd_test": 0.065,
+  "default_rate_test": 0.0668,
+  "approval_rate": 0.8688,
+  "approval_rate_thin": 0.7587,
+  "approval_rate_not_thin": 0.8781,
+  "default_rate_approved": 0.0149,
+  "default_rate_declined": 0.4104,
+  "monotonic_violations": {
+    "RevolvingUtilizationOfUnsecuredLines": 0,
+    "NumberOfTime30-59DaysPastDueNotWorse": 0,
+    "DebtRatio": 0,
+    "MonthlyIncome": 0,
+    "NumberOfTimes90DaysLate": 0,
+    "NumberOfTime60-89DaysPastDueNotWorse": 0,
+    "telecom_payment_rate": 0,
+    "utility_payment_rate": 0,
+    "telecom_tenure_months": 0,
+    "insurance_paid_months": 0,
+    "spending_consistency": 0,
+    "regular_payment_count": 0,
+    "app_login_frequency": 0
+  },
+  "fairness_mitigation": {
+    "method": "reweighting (Kamiran and Calders 2012)",
+    "attribute": "age_band",
+    "fit_on": "train+validation",
+    "weights": {
+      "20-34": {
+        "repaid": 1.0492,
+        "defaulted": 0.6041
+      },
+      "35-54": {
+        "repaid": 1.0177,
+        "defaulted": 0.8044
+      },
+      "55+": {
+        "repaid": 0.9698,
+        "defaulted": 1.7685
+      }
+    }
+  },
+  "charter": {
+    "test_auc>=0.78": true,
+    "test_ks>=0.28": true,
+    "thin_lift>=0.03": true,
+    "psi<0.1": true,
+    "mono_loss<=0.01": true
+  }
+}
