@@ -1,0 +1,1977 @@
+{
+  "model": "xgboost_v2.0",
+  "scenario": "spec",
+  "horizons_months": [
+    6,
+    12
+  ],
+  "bscore_features": [
+    "late_months",
+    "max_dpd",
+    "late_last3",
+    "util_mean",
+    "util_last3",
+    "util_trend",
+    "telecom_missed_months",
+    "utility_missed_months",
+    "spending_inconsistency"
+  ],
+  "target_scores": {
+    "increase": 530,
+    "restore": 475
+  },
+  "margin": 15,
+  "robustness": {
+    "models": 20,
+    "sample_share": 0.8,
+    "seed": 2026,
+    "min_keep_rate": 0.8,
+    "negative_coefficients_in_refits": [
+      "late_months",
+      "spending_inconsistency"
+    ]
+  },
+  "guidance": {
+    "small_tier": {
+      "all": {
+        "accounts": 1731,
+        "achievable_share": 0.9988,
+        "achievable_at_6m_share": 0.9492,
+        "achievable_at_12m_share": 0.0497,
+        "not_achievable_share": 0.0012,
+        "on_track_share": 0.5263,
+        "needs_lower_use_share": 0.4726,
+        "median_required_util": 0.35,
+        "median_required_amount": 70.0,
+        "keep_rate": {
+          "paths": 1729,
+          "mean": 0.9944,
+          "share_at_or_above_min": 1.0
+        },
+        "achievable_at_6m_without_margin_share": 0.9954,
+        "keep_rate_at_6m_without_margin": {
+          "paths": 1723,
+          "mean": 0.6998,
+          "share_at_or_above_min": 0.2977
+        },
+        "achievable_at_6m_without_bill_payments_share": 0.7741
+      },
+      "thin_filers": {
+        "accounts": 151,
+        "achievable_share": 0.9934,
+        "achievable_at_6m_share": 0.9205,
+        "achievable_at_12m_share": 0.0728,
+        "not_achievable_share": 0.0066,
+        "on_track_share": 0.543,
+        "needs_lower_use_share": 0.4503,
+        "median_required_util": 0.35,
+        "median_required_amount": 70.0,
+        "keep_rate": {
+          "paths": 150,
+          "mean": 0.9937,
+          "share_at_or_above_min": 1.0
+        },
+        "achievable_at_6m_without_margin_share": 0.9934,
+        "keep_rate_at_6m_without_margin": {
+          "paths": 150,
+          "mean": 0.691,
+          "share_at_or_above_min": 0.2667
+        },
+        "achievable_at_6m_without_bill_payments_share": 0.755
+      },
+      "action_increase": {
+        "accounts": 808,
+        "achievable_share": 1.0,
+        "achievable_at_6m_share": 0.9851,
+        "achievable_at_12m_share": 0.0149,
+        "not_achievable_share": 0.0,
+        "on_track_share": 0.8676,
+        "needs_lower_use_share": 0.1324,
+        "median_required_util": 0.35,
+        "median_required_amount": 70.0,
+        "keep_rate": {
+          "paths": 808,
+          "mean": 0.9979,
+          "share_at_or_above_min": 1.0
+        },
+        "achievable_at_6m_without_margin_share": 1.0,
+        "keep_rate_at_6m_without_margin": {
+          "paths": 808,
+          "mean": 0.6722,
+          "share_at_or_above_min": 0.2067
+        },
+        "achievable_at_6m_without_bill_payments_share": 0.9282
+      },
+      "action_keep": {
+        "accounts": 591,
+        "achievable_share": 0.9966,
+        "achievable_at_6m_share": 0.8883,
+        "achievable_at_12m_share": 0.1083,
+        "not_achievable_share": 0.0034,
+        "on_track_share": 0.1675,
+        "needs_lower_use_share": 0.8291,
+        "median_required_util": 0.25,
+        "median_required_amount": 50.0,
+        "keep_rate": {
+          "paths": 589,
+          "mean": 0.9948,
+          "share_at_or_above_min": 1.0
+        },
+        "achievable_at_6m_without_margin_share": 0.9898,
+        "keep_rate_at_6m_without_margin": {
+          "paths": 585,
+          "mean": 0.7384,
+          "share_at_or_above_min": 0.4376
+        },
+        "achievable_at_6m_without_bill_payments_share": 0.5871
+      },
+      "action_decrease": {
+        "accounts": 214,
+        "achievable_share": 1.0,
+        "achievable_at_6m_share": 1.0,
+        "achievable_at_12m_share": 0.0,
+        "not_achievable_share": 0.0,
+        "on_track_share": 0.472,
+        "needs_lower_use_share": 0.528,
+        "median_required_util": 0.5,
+        "median_required_amount": 100.0,
+        "keep_rate": {
+          "paths": 214,
+          "mean": 0.9946,
+          "share_at_or_above_min": 1.0
+        },
+        "achievable_at_6m_without_margin_share": 1.0,
+        "keep_rate_at_6m_without_margin": {
+          "paths": 214,
+          "mean": 0.7077,
+          "share_at_or_above_min": 0.3131
+        },
+        "achievable_at_6m_without_bill_payments_share": 0.9019
+      },
+      "action_suspend": {
+        "accounts": 118,
+        "achievable_share": 1.0,
+        "achievable_at_6m_share": 0.9153,
+        "achievable_at_12m_share": 0.0847,
+        "not_achievable_share": 0.0,
+        "on_track_share": 0.0847,
+        "needs_lower_use_share": 0.9153,
+        "median_required_util": 0.35,
+        "median_required_amount": 70.0,
+        "keep_rate": {
+          "paths": 118,
+          "mean": 0.9678,
+          "share_at_or_above_min": 1.0
+        },
+        "achievable_at_6m_without_margin_share": 0.9831,
+        "keep_rate_at_6m_without_margin": {
+          "paths": 116,
+          "mean": 0.6832,
+          "share_at_or_above_min": 0.1983
+        },
+        "achievable_at_6m_without_bill_payments_share": 0.4237
+      }
+    },
+    "standard_cut": {
+      "all": {
+        "accounts": 160,
+        "achievable_share": 1.0,
+        "achievable_at_6m_share": 1.0,
+        "achievable_at_12m_share": 0.0,
+        "not_achievable_share": 0.0,
+        "on_track_share": 0.725,
+        "needs_lower_use_share": 0.275,
+        "median_required_util": 0.85,
+        "median_required_amount": 850.0,
+        "keep_rate": {
+          "paths": 160,
+          "mean": 0.9559,
+          "share_at_or_above_min": 0.9938
+        },
+        "achievable_at_6m_without_margin_share": 1.0,
+        "keep_rate_at_6m_without_margin": {
+          "paths": 160,
+          "mean": 0.805,
+          "share_at_or_above_min": 0.5125
+        },
+        "achievable_at_6m_without_bill_payments_share": 0.9688
+      },
+      "thin_filers": {
+        "accounts": 12,
+        "achievable_share": 1.0,
+        "achievable_at_6m_share": 1.0,
+        "achievable_at_12m_share": 0.0,
+        "not_achievable_share": 0.0,
+        "on_track_share": 0.9167,
+        "needs_lower_use_share": 0.0833,
+        "median_required_util": 0.95,
+        "median_required_amount": 950.0,
+        "keep_rate": {
+          "paths": 12,
+          "mean": 0.9417,
+          "share_at_or_above_min": 1.0
+        },
+        "achievable_at_6m_without_margin_share": 1.0,
+        "keep_rate_at_6m_without_margin": {
+          "paths": 12,
+          "mean": 0.8792,
+          "share_at_or_above_min": 0.75
+        },
+        "achievable_at_6m_without_bill_payments_share": 1.0
+      },
+      "action_decrease": {
+        "accounts": 105,
+        "achievable_share": 1.0,
+        "achievable_at_6m_share": 1.0,
+        "achievable_at_12m_share": 0.0,
+        "not_achievable_share": 0.0,
+        "on_track_share": 0.9048,
+        "needs_lower_use_share": 0.0952,
+        "median_required_util": 0.95,
+        "median_required_amount": 950.0,
+        "keep_rate": {
+          "paths": 105,
+          "mean": 0.97,
+          "share_at_or_above_min": 0.9905
+        },
+        "achievable_at_6m_without_margin_share": 1.0,
+        "keep_rate_at_6m_without_margin": {
+          "paths": 105,
+          "mean": 0.8481,
+          "share_at_or_above_min": 0.6286
+        },
+        "achievable_at_6m_without_bill_payments_share": 0.9905
+      },
+      "action_suspend": {
+        "accounts": 55,
+        "achievable_share": 1.0,
+        "achievable_at_6m_share": 1.0,
+        "achievable_at_12m_share": 0.0,
+        "not_achievable_share": 0.0,
+        "on_track_share": 0.3818,
+        "needs_lower_use_share": 0.6182,
+        "median_required_util": 0.65,
+        "median_required_amount": 650.0,
+        "keep_rate": {
+          "paths": 55,
+          "mean": 0.9291,
+          "share_at_or_above_min": 1.0
+        },
+        "achievable_at_6m_without_margin_share": 1.0,
+        "keep_rate_at_6m_without_margin": {
+          "paths": 55,
+          "mean": 0.7227,
+          "share_at_or_above_min": 0.2909
+        },
+        "achievable_at_6m_without_bill_payments_share": 0.9273
+      }
+    },
+    "examples": [
+      {
+        "group": "small_tier",
+        "kind": "6m",
+        "action": "keep",
+        "reasons_ko": "최근 12개월 중 통신비 4개월 미납; 12개월 평균 한도 사용률 57%",
+        "message_ko": "앞으로 6개월 동안 매달 대출 상환금과 통신비·공과금을 제때 내고, 한도 사용 잔액을 50만 원 이하로 유지하시면, 6개월 뒤 재평가에서 한도 증액 대상이 될 수 있습니다.",
+        "reasons_en": "telecom bill missed in 4 of 12 months; average line use 57% over 12 months",
+        "message_en": "pay your loan, telecom and utility bills on time every month for the next 6 months and keep the balance at or below 500,000 KRW; you can then be eligible for a higher line at the review in 6 months."
+      },
+      {
+        "group": "small_tier",
+        "kind": "6m",
+        "action": "keep",
+        "reasons_ko": "최근 12개월 중 통신비 5개월 미납; 가장 긴 연체 1~29일",
+        "message_ko": "앞으로 6개월 동안 매달 대출 상환금과 통신비·공과금을 제때 내고, 한도 사용 잔액을 지금 수준(약 12만 원) 이하로 유지하시면, 6개월 뒤 재평가에서 한도 증액 대상이 될 수 있습니다.",
+        "reasons_en": "telecom bill missed in 5 of 12 months; longest delay 1-29 days",
+        "message_en": "pay your loan, telecom and utility bills on time every month for the next 6 months and keep the balance at or below today's level (about 120,000 KRW); you can then be eligible for a higher line at the review in 6 months."
+      },
+      {
+        "group": "small_tier",
+        "kind": "6m",
+        "action": "suspend",
+        "reasons_ko": "최근 3개월 중 3개월 연체; 가장 긴 연체 30~59일",
+        "message_ko": "앞으로 6개월 동안 매달 대출 상환금과 통신비·공과금을 제때 내고, 한도 사용 잔액을 60만 원 이하로 유지하시면, 6개월 뒤 재평가에서 한도 회복 대상이 될 수 있습니다.",
+        "reasons_en": "late in 3 of the last 3 months; longest delay 30-59 days",
+        "message_en": "pay your loan, telecom and utility bills on time every month for the next 6 months and keep the balance at or below 600,000 KRW; you can then be eligible to have the line restored at the review in 6 months."
+      },
+      {
+        "group": "small_tier",
+        "kind": "12m",
+        "action": "keep",
+        "reasons_ko": "최근 12개월 중 공과금 5개월 미납; 최근 12개월 중 통신비 3개월 미납",
+        "message_ko": "6개월 안에는 어렵지만, 앞으로 12개월 동안 매달 대출 상환금과 통신비·공과금을 제때 내고, 한도 사용 잔액을 지금 수준(약 9만 원) 이하로 유지하시면, 12개월 뒤 재평가에서 한도 증액 대상이 될 수 있습니다.",
+        "reasons_en": "utility bill missed in 5 of 12 months; telecom bill missed in 3 of 12 months",
+        "message_en": "Not within 6 months, but: pay your loan, telecom and utility bills on time every month for the next 12 months and keep the balance at or below today's level (about 90,000 KRW); you can then be eligible for a higher line at the review in 12 months."
+      },
+      {
+        "group": "small_tier",
+        "kind": "12m",
+        "action": "keep",
+        "reasons_ko": "최근 3개월 평균 한도 사용률 50%; 소비 일관성 38/100",
+        "message_ko": "6개월 안에는 어렵지만, 앞으로 12개월 동안 매달 대출 상환금과 통신비·공과금을 제때 내고, 한도 사용 잔액을 20만 원 이하로 유지하시면, 12개월 뒤 재평가에서 한도 증액 대상이 될 수 있습니다.",
+        "reasons_en": "line use 50% in the last 3 months; spending consistency 38/100",
+        "message_en": "Not within 6 months, but: pay your loan, telecom and utility bills on time every month for the next 12 months and keep the balance at or below 200,000 KRW; you can then be eligible for a higher line at the review in 12 months."
+      },
+      {
+        "group": "small_tier",
+        "kind": "12m",
+        "action": "keep",
+        "reasons_ko": "최근 12개월 중 통신비 4개월 미납; 처음 3개월보다 최근 3개월 사용률 +13%p",
+        "message_ko": "6개월 안에는 어렵지만, 앞으로 12개월 동안 매달 대출 상환금과 통신비·공과금을 제때 내고, 한도 사용 잔액을 20만 원 이하로 유지하시면, 12개월 뒤 재평가에서 한도 증액 대상이 될 수 있습니다.",
+        "reasons_en": "telecom bill missed in 4 of 12 months; line use +13 points vs the first 3 months",
+        "message_en": "Not within 6 months, but: pay your loan, telecom and utility bills on time every month for the next 12 months and keep the balance at or below 200,000 KRW; you can then be eligible for a higher line at the review in 12 months."
+      },
+      {
+        "group": "small_tier",
+        "kind": "not_achievable",
+        "action": "keep",
+        "reasons_ko": "소비 일관성 39/100; 최근 3개월 평균 한도 사용률 36%",
+        "message_ko": "12개월 안에 기준에 도달하기는 어렵습니다. 매달 대출 상환금과 통신비·공과금을 제때 내고 한도 사용을 줄이시면, 기록이 쌓이면서 이후 재평가에서 개선될 수 있습니다.",
+        "reasons_en": "spending consistency 39/100; line use 36% in the last 3 months",
+        "message_en": "The bar is unlikely to be reached within 12 months. Paying your loan, telecom and utility bills on time every month and using less of the line builds a record that can improve later reviews."
+      },
+      {
+        "group": "small_tier",
+        "kind": "not_achievable",
+        "action": "keep",
+        "reasons_ko": "소비 일관성 36/100; 최근 12개월 중 공과금 4개월 미납",
+        "message_ko": "12개월 안에 기준에 도달하기는 어렵습니다. 매달 대출 상환금과 통신비·공과금을 제때 내고 한도 사용을 줄이시면, 기록이 쌓이면서 이후 재평가에서 개선될 수 있습니다.",
+        "reasons_en": "spending consistency 36/100; utility bill missed in 4 of 12 months",
+        "message_en": "The bar is unlikely to be reached within 12 months. Paying your loan, telecom and utility bills on time every month and using less of the line builds a record that can improve later reviews."
+      },
+      {
+        "group": "standard_cut",
+        "kind": "6m",
+        "action": "decrease",
+        "reasons_ko": "최근 12개월 중 통신비 6개월 미납; 최근 3개월 평균 한도 사용률 55%",
+        "message_ko": "앞으로 6개월 동안 매달 대출 상환금과 통신비·공과금을 제때 내고, 한도 사용 잔액을 지금 수준(약 550만 원) 이하로 유지하시면, 6개월 뒤 재평가에서 한도 회복 대상이 될 수 있습니다.",
+        "reasons_en": "telecom bill missed in 6 of 12 months; line use 55% in the last 3 months",
+        "message_en": "pay your loan, telecom and utility bills on time every month for the next 6 months and keep the balance at or below today's level (about 5,500,000 KRW); you can then be eligible to have the line restored at the review in 6 months."
+      },
+      {
+        "group": "standard_cut",
+        "kind": "6m",
+        "action": "suspend",
+        "reasons_ko": "최근 3개월 중 3개월 연체; 가장 긴 연체 60~89일",
+        "message_ko": "앞으로 6개월 동안 매달 대출 상환금과 통신비·공과금을 제때 내고, 한도 사용 잔액을 지금 수준(약 773만 원) 이하로 유지하시면, 6개월 뒤 재평가에서 한도 회복 대상이 될 수 있습니다.",
+        "reasons_en": "late in 3 of the last 3 months; longest delay 60-89 days",
+        "message_en": "pay your loan, telecom and utility bills on time every month for the next 6 months and keep the balance at or below today's level (about 7,730,000 KRW); you can then be eligible to have the line restored at the review in 6 months."
+      },
+      {
+        "group": "standard_cut",
+        "kind": "6m",
+        "action": "decrease",
+        "reasons_ko": "최근 3개월 중 3개월 연체; 가장 긴 연체 30~59일",
+        "message_ko": "앞으로 6개월 동안 매달 대출 상환금과 통신비·공과금을 제때 내고, 한도 사용 잔액을 지금 수준(약 514만 원) 이하로 유지하시면, 6개월 뒤 재평가에서 한도 회복 대상이 될 수 있습니다.",
+        "reasons_en": "late in 3 of the last 3 months; longest delay 30-59 days",
+        "message_en": "pay your loan, telecom and utility bills on time every month for the next 6 months and keep the balance at or below today's level (about 5,140,000 KRW); you can then be eligible to have the line restored at the review in 6 months."
+      }
+    ]
+  },
+  "fairness": {
+    "not_cut": {
+      "description": "line not decreased or suspended, all approved accounts",
+      "gender": {
+        "groups": {
+          "female": {
+            "n": 9765,
+            "default_rate": 0.013,
+            "approval_rate": 0.9764,
+            "approval_ci95": [
+              0.9734,
+              0.9795
+            ],
+            "tpr_approval_if_repaid": 0.9801,
+            "fpr_approval_if_defaulted": 0.7008
+          },
+          "male": {
+            "n": 9782,
+            "default_rate": 0.0169,
+            "approval_rate": 0.9732,
+            "approval_ci95": [
+              0.97,
+              0.9764
+            ],
+            "tpr_approval_if_repaid": 0.9787,
+            "fpr_approval_if_defaulted": 0.6545
+          }
+        },
+        "di_ratio_min_over_max": 0.9967,
+        "eo_tpr_diff": 0.0014,
+        "eo_fpr_diff": 0.0462,
+        "eo_gap": 0.0462,
+        "di_pass": true,
+        "eo_pass": true,
+        "warnings": []
+      },
+      "age_band": {
+        "groups": {
+          "20-34": {
+            "n": 2435,
+            "default_rate": 0.0275,
+            "approval_rate": 0.9634,
+            "approval_ci95": [
+              0.956,
+              0.9709
+            ],
+            "tpr_approval_if_repaid": 0.9734,
+            "fpr_approval_if_defaulted": 0.6119
+          },
+          "35-54": {
+            "n": 8319,
+            "default_rate": 0.0198,
+            "approval_rate": 0.972,
+            "approval_ci95": [
+              0.9684,
+              0.9755
+            ],
+            "tpr_approval_if_repaid": 0.9773,
+            "fpr_approval_if_defaulted": 0.7091
+          },
+          "55+": {
+            "n": 8793,
+            "default_rate": 0.0068,
+            "approval_rate": 0.9807,
+            "approval_ci95": [
+              0.9778,
+              0.9835
+            ],
+            "tpr_approval_if_repaid": 0.9829,
+            "fpr_approval_if_defaulted": 0.65
+          }
+        },
+        "di_ratio_min_over_max": 0.9824,
+        "eo_tpr_diff": 0.0095,
+        "eo_fpr_diff": 0.0972,
+        "eo_gap": 0.0972,
+        "di_pass": true,
+        "eo_pass": true,
+        "warnings": []
+      }
+    },
+    "step_up": {
+      "description": "line stepped up, small-line accounts",
+      "gender": {
+        "groups": {
+          "female": {
+            "n": 839,
+            "default_rate": 0.0608,
+            "approval_rate": 0.4744,
+            "approval_ci95": [
+              0.4406,
+              0.5082
+            ],
+            "tpr_approval_if_repaid": 0.4886,
+            "fpr_approval_if_defaulted": 0.2549
+          },
+          "male": {
+            "n": 892,
+            "default_rate": 0.0998,
+            "approval_rate": 0.4596,
+            "approval_ci95": [
+              0.4269,
+              0.4923
+            ],
+            "tpr_approval_if_repaid": 0.4969,
+            "fpr_approval_if_defaulted": 0.1236
+          }
+        },
+        "di_ratio_min_over_max": 0.9689,
+        "eo_tpr_diff": 0.0083,
+        "eo_fpr_diff": 0.1313,
+        "eo_gap": 0.1313,
+        "di_pass": true,
+        "eo_pass": false,
+        "warnings": [
+          "gender: Equalized Odds FPR gap 0.131 exceeds 0.1"
+        ]
+      },
+      "age_band": {
+        "groups": {
+          "20-34": {
+            "n": 260,
+            "default_rate": 0.1346,
+            "approval_rate": 0.4577,
+            "approval_ci95": [
+              0.3971,
+              0.5183
+            ],
+            "tpr_approval_if_repaid": 0.5067,
+            "fpr_approval_if_defaulted": 0.1429
+          },
+          "35-54": {
+            "n": 761,
+            "default_rate": 0.1025,
+            "approval_rate": 0.456,
+            "approval_ci95": [
+              0.4206,
+              0.4914
+            ],
+            "tpr_approval_if_repaid": 0.4876,
+            "fpr_approval_if_defaulted": 0.1795
+          },
+          "55+": {
+            "n": 710,
+            "default_rate": 0.038,
+            "approval_rate": 0.4817,
+            "approval_ci95": [
+              0.4449,
+              0.5184
+            ],
+            "tpr_approval_if_repaid": 0.4934,
+            "fpr_approval_if_defaulted": 0.1852
+          }
+        },
+        "di_ratio_min_over_max": 0.9466,
+        "eo_tpr_diff": 0.0191,
+        "eo_fpr_diff": 0.0423,
+        "eo_gap": 0.0423,
+        "di_pass": true,
+        "eo_pass": true,
+        "warnings": []
+      }
+    }
+  },
+  "fairness_over_seeds": {
+    "seeds": [
+      1000,
+      1001,
+      1002,
+      1003,
+      1004,
+      1005,
+      1006,
+      1007,
+      1008,
+      1009,
+      1010,
+      1011,
+      1012,
+      1013,
+      1014,
+      1015,
+      1016,
+      1017,
+      1018,
+      1019
+    ],
+    "runs": [
+      {
+        "seed": 1000,
+        "outcome": "not_cut",
+        "attribute": "gender",
+        "di": 0.9986,
+        "eo_gap": 0.0519,
+        "tpr_diff": 0.0008,
+        "fpr_diff": 0.0519,
+        "worst_fpr_group": "male",
+        "di_pass": true,
+        "eo_pass": true
+      },
+      {
+        "seed": 1000,
+        "outcome": "not_cut",
+        "attribute": "age_band",
+        "di": 0.9917,
+        "eo_gap": 0.1169,
+        "tpr_diff": 0.0021,
+        "fpr_diff": 0.1169,
+        "worst_fpr_group": "20-34",
+        "di_pass": true,
+        "eo_pass": false
+      },
+      {
+        "seed": 1000,
+        "outcome": "step_up",
+        "attribute": "gender",
+        "di": 0.9344,
+        "eo_gap": 0.0817,
+        "tpr_diff": 0.0281,
+        "fpr_diff": 0.0817,
+        "worst_fpr_group": "male",
+        "di_pass": true,
+        "eo_pass": true
+      },
+      {
+        "seed": 1000,
+        "outcome": "step_up",
+        "attribute": "age_band",
+        "di": 0.886,
+        "eo_gap": 0.0442,
+        "tpr_diff": 0.0381,
+        "fpr_diff": 0.0442,
+        "worst_fpr_group": "55+",
+        "di_pass": true,
+        "eo_pass": true
+      },
+      {
+        "seed": 1001,
+        "outcome": "not_cut",
+        "attribute": "gender",
+        "di": 0.9965,
+        "eo_gap": 0.0899,
+        "tpr_diff": 0.001,
+        "fpr_diff": 0.0899,
+        "worst_fpr_group": "female",
+        "di_pass": true,
+        "eo_pass": true
+      },
+      {
+        "seed": 1001,
+        "outcome": "not_cut",
+        "attribute": "age_band",
+        "di": 0.9909,
+        "eo_gap": 0.0498,
+        "tpr_diff": 0.0038,
+        "fpr_diff": 0.0498,
+        "worst_fpr_group": "20-34",
+        "di_pass": true,
+        "eo_pass": true
+      },
+      {
+        "seed": 1001,
+        "outcome": "step_up",
+        "attribute": "gender",
+        "di": 0.9428,
+        "eo_gap": 0.1789,
+        "tpr_diff": 0.0033,
+        "fpr_diff": 0.1789,
+        "worst_fpr_group": "female",
+        "di_pass": true,
+        "eo_pass": false
+      },
+      {
+        "seed": 1001,
+        "outcome": "step_up",
+        "attribute": "age_band",
+        "di": 0.9568,
+        "eo_gap": 0.0905,
+        "tpr_diff": 0.0031,
+        "fpr_diff": 0.0905,
+        "worst_fpr_group": "20-34",
+        "di_pass": true,
+        "eo_pass": true
+      },
+      {
+        "seed": 1002,
+        "outcome": "not_cut",
+        "attribute": "gender",
+        "di": 0.9978,
+        "eo_gap": 0.0462,
+        "tpr_diff": 0.0003,
+        "fpr_diff": 0.0462,
+        "worst_fpr_group": "female",
+        "di_pass": true,
+        "eo_pass": true
+      },
+      {
+        "seed": 1002,
+        "outcome": "not_cut",
+        "attribute": "age_band",
+        "di": 0.9907,
+        "eo_gap": 0.1047,
+        "tpr_diff": 0.002,
+        "fpr_diff": 0.1047,
+        "worst_fpr_group": "55+",
+        "di_pass": true,
+        "eo_pass": false
+      },
+      {
+        "seed": 1002,
+        "outcome": "step_up",
+        "attribute": "gender",
+        "di": 0.9719,
+        "eo_gap": 0.03,
+        "tpr_diff": 0.03,
+        "fpr_diff": 0.0022,
+        "worst_fpr_group": "female",
+        "di_pass": true,
+        "eo_pass": true
+      },
+      {
+        "seed": 1002,
+        "outcome": "step_up",
+        "attribute": "age_band",
+        "di": 0.8934,
+        "eo_gap": 0.1549,
+        "tpr_diff": 0.0143,
+        "fpr_diff": 0.1549,
+        "worst_fpr_group": "35-54",
+        "di_pass": true,
+        "eo_pass": false
+      },
+      {
+        "seed": 1003,
+        "outcome": "not_cut",
+        "attribute": "gender",
+        "di": 0.9999,
+        "eo_gap": 0.0862,
+        "tpr_diff": 0.0024,
+        "fpr_diff": 0.0862,
+        "worst_fpr_group": "female",
+        "di_pass": true,
+        "eo_pass": true
+      },
+      {
+        "seed": 1003,
+        "outcome": "not_cut",
+        "attribute": "age_band",
+        "di": 0.9875,
+        "eo_gap": 0.0898,
+        "tpr_diff": 0.0045,
+        "fpr_diff": 0.0898,
+        "worst_fpr_group": "55+",
+        "di_pass": true,
+        "eo_pass": true
+      },
+      {
+        "seed": 1003,
+        "outcome": "step_up",
+        "attribute": "gender",
+        "di": 0.9852,
+        "eo_gap": 0.02,
+        "tpr_diff": 0.0064,
+        "fpr_diff": 0.02,
+        "worst_fpr_group": "male",
+        "di_pass": true,
+        "eo_pass": true
+      },
+      {
+        "seed": 1003,
+        "outcome": "step_up",
+        "attribute": "age_band",
+        "di": 0.9053,
+        "eo_gap": 0.0889,
+        "tpr_diff": 0.0232,
+        "fpr_diff": 0.0889,
+        "worst_fpr_group": "20-34",
+        "di_pass": true,
+        "eo_pass": true
+      },
+      {
+        "seed": 1004,
+        "outcome": "not_cut",
+        "attribute": "gender",
+        "di": 0.9959,
+        "eo_gap": 0.0299,
+        "tpr_diff": 0.0022,
+        "fpr_diff": 0.0299,
+        "worst_fpr_group": "female",
+        "di_pass": true,
+        "eo_pass": true
+      },
+      {
+        "seed": 1004,
+        "outcome": "not_cut",
+        "attribute": "age_band",
+        "di": 0.9958,
+        "eo_gap": 0.1251,
+        "tpr_diff": 0.0022,
+        "fpr_diff": 0.1251,
+        "worst_fpr_group": "20-34",
+        "di_pass": true,
+        "eo_pass": false
+      },
+      {
+        "seed": 1004,
+        "outcome": "step_up",
+        "attribute": "gender",
+        "di": 0.9929,
+        "eo_gap": 0.0919,
+        "tpr_diff": 0.0248,
+        "fpr_diff": 0.0919,
+        "worst_fpr_group": "female",
+        "di_pass": true,
+        "eo_pass": true
+      },
+      {
+        "seed": 1004,
+        "outcome": "step_up",
+        "attribute": "age_band",
+        "di": 0.9876,
+        "eo_gap": 0.1282,
+        "tpr_diff": 0.0389,
+        "fpr_diff": 0.1282,
+        "worst_fpr_group": "55+",
+        "di_pass": true,
+        "eo_pass": false
+      },
+      {
+        "seed": 1005,
+        "outcome": "not_cut",
+        "attribute": "gender",
+        "di": 0.9974,
+        "eo_gap": 0.0444,
+        "tpr_diff": 0.0007,
+        "fpr_diff": 0.0444,
+        "worst_fpr_group": "female",
+        "di_pass": true,
+        "eo_pass": true
+      },
+      {
+        "seed": 1005,
+        "outcome": "not_cut",
+        "attribute": "age_band",
+        "di": 0.9925,
+        "eo_gap": 0.0664,
+        "tpr_diff": 0.0029,
+        "fpr_diff": 0.0664,
+        "worst_fpr_group": "20-34",
+        "di_pass": true,
+        "eo_pass": true
+      },
+      {
+        "seed": 1005,
+        "outcome": "step_up",
+        "attribute": "gender",
+        "di": 0.9909,
+        "eo_gap": 0.152,
+        "tpr_diff": 0.0063,
+        "fpr_diff": 0.152,
+        "worst_fpr_group": "male",
+        "di_pass": true,
+        "eo_pass": false
+      },
+      {
+        "seed": 1005,
+        "outcome": "step_up",
+        "attribute": "age_band",
+        "di": 0.9055,
+        "eo_gap": 0.1376,
+        "tpr_diff": 0.035,
+        "fpr_diff": 0.1376,
+        "worst_fpr_group": "20-34",
+        "di_pass": true,
+        "eo_pass": false
+      },
+      {
+        "seed": 1006,
+        "outcome": "not_cut",
+        "attribute": "gender",
+        "di": 0.9947,
+        "eo_gap": 0.1608,
+        "tpr_diff": 0.0015,
+        "fpr_diff": 0.1608,
+        "worst_fpr_group": "female",
+        "di_pass": true,
+        "eo_pass": false
+      },
+      {
+        "seed": 1006,
+        "outcome": "not_cut",
+        "attribute": "age_band",
+        "di": 0.9838,
+        "eo_gap": 0.2127,
+        "tpr_diff": 0.0055,
+        "fpr_diff": 0.2127,
+        "worst_fpr_group": "55+",
+        "di_pass": true,
+        "eo_pass": false
+      },
+      {
+        "seed": 1006,
+        "outcome": "step_up",
+        "attribute": "gender",
+        "di": 0.9887,
+        "eo_gap": 0.1985,
+        "tpr_diff": 0.0364,
+        "fpr_diff": 0.1985,
+        "worst_fpr_group": "female",
+        "di_pass": true,
+        "eo_pass": false
+      },
+      {
+        "seed": 1006,
+        "outcome": "step_up",
+        "attribute": "age_band",
+        "di": 0.8982,
+        "eo_gap": 0.2561,
+        "tpr_diff": 0.004,
+        "fpr_diff": 0.2561,
+        "worst_fpr_group": "55+",
+        "di_pass": true,
+        "eo_pass": false
+      },
+      {
+        "seed": 1007,
+        "outcome": "not_cut",
+        "attribute": "gender",
+        "di": 0.9986,
+        "eo_gap": 0.0693,
+        "tpr_diff": 0.001,
+        "fpr_diff": 0.0693,
+        "worst_fpr_group": "female",
+        "di_pass": true,
+        "eo_pass": true
+      },
+      {
+        "seed": 1007,
+        "outcome": "not_cut",
+        "attribute": "age_band",
+        "di": 0.9931,
+        "eo_gap": 0.0773,
+        "tpr_diff": 0.0028,
+        "fpr_diff": 0.0773,
+        "worst_fpr_group": "35-54",
+        "di_pass": true,
+        "eo_pass": true
+      },
+      {
+        "seed": 1007,
+        "outcome": "step_up",
+        "attribute": "gender",
+        "di": 0.919,
+        "eo_gap": 0.0751,
+        "tpr_diff": 0.0262,
+        "fpr_diff": 0.0751,
+        "worst_fpr_group": "female",
+        "di_pass": true,
+        "eo_pass": true
+      },
+      {
+        "seed": 1007,
+        "outcome": "step_up",
+        "attribute": "age_band",
+        "di": 0.9754,
+        "eo_gap": 0.2772,
+        "tpr_diff": 0.0121,
+        "fpr_diff": 0.2772,
+        "worst_fpr_group": "20-34",
+        "di_pass": true,
+        "eo_pass": false
+      },
+      {
+        "seed": 1008,
+        "outcome": "not_cut",
+        "attribute": "gender",
+        "di": 0.9978,
+        "eo_gap": 0.0565,
+        "tpr_diff": 0.0,
+        "fpr_diff": 0.0565,
+        "worst_fpr_group": "female",
+        "di_pass": true,
+        "eo_pass": true
+      },
+      {
+        "seed": 1008,
+        "outcome": "not_cut",
+        "attribute": "age_band",
+        "di": 0.9918,
+        "eo_gap": 0.0532,
+        "tpr_diff": 0.0037,
+        "fpr_diff": 0.0532,
+        "worst_fpr_group": "20-34",
+        "di_pass": true,
+        "eo_pass": true
+      },
+      {
+        "seed": 1008,
+        "outcome": "step_up",
+        "attribute": "gender",
+        "di": 0.8899,
+        "eo_gap": 0.0464,
+        "tpr_diff": 0.0464,
+        "fpr_diff": 0.0443,
+        "worst_fpr_group": "female",
+        "di_pass": true,
+        "eo_pass": true
+      },
+      {
+        "seed": 1008,
+        "outcome": "step_up",
+        "attribute": "age_band",
+        "di": 0.9102,
+        "eo_gap": 0.0888,
+        "tpr_diff": 0.0888,
+        "fpr_diff": 0.0222,
+        "worst_fpr_group": "55+",
+        "di_pass": true,
+        "eo_pass": true
+      },
+      {
+        "seed": 1009,
+        "outcome": "not_cut",
+        "attribute": "gender",
+        "di": 0.9982,
+        "eo_gap": 0.0347,
+        "tpr_diff": 0.0,
+        "fpr_diff": 0.0347,
+        "worst_fpr_group": "female",
+        "di_pass": true,
+        "eo_pass": true
+      },
+      {
+        "seed": 1009,
+        "outcome": "not_cut",
+        "attribute": "age_band",
+        "di": 0.9912,
+        "eo_gap": 0.0864,
+        "tpr_diff": 0.002,
+        "fpr_diff": 0.0864,
+        "worst_fpr_group": "55+",
+        "di_pass": true,
+        "eo_pass": true
+      },
+      {
+        "seed": 1009,
+        "outcome": "step_up",
+        "attribute": "gender",
+        "di": 0.9712,
+        "eo_gap": 0.0051,
+        "tpr_diff": 0.0012,
+        "fpr_diff": 0.0051,
+        "worst_fpr_group": "female",
+        "di_pass": true,
+        "eo_pass": true
+      },
+      {
+        "seed": 1009,
+        "outcome": "step_up",
+        "attribute": "age_band",
+        "di": 0.9688,
+        "eo_gap": 0.0508,
+        "tpr_diff": 0.0255,
+        "fpr_diff": 0.0508,
+        "worst_fpr_group": "55+",
+        "di_pass": true,
+        "eo_pass": true
+      },
+      {
+        "seed": 1010,
+        "outcome": "not_cut",
+        "attribute": "gender",
+        "di": 0.9984,
+        "eo_gap": 0.0347,
+        "tpr_diff": 0.0002,
+        "fpr_diff": 0.0347,
+        "worst_fpr_group": "female",
+        "di_pass": true,
+        "eo_pass": true
+      },
+      {
+        "seed": 1010,
+        "outcome": "not_cut",
+        "attribute": "age_band",
+        "di": 0.9885,
+        "eo_gap": 0.0636,
+        "tpr_diff": 0.0048,
+        "fpr_diff": 0.0636,
+        "worst_fpr_group": "55+",
+        "di_pass": true,
+        "eo_pass": true
+      },
+      {
+        "seed": 1010,
+        "outcome": "step_up",
+        "attribute": "gender",
+        "di": 0.9537,
+        "eo_gap": 0.106,
+        "tpr_diff": 0.0036,
+        "fpr_diff": 0.106,
+        "worst_fpr_group": "female",
+        "di_pass": true,
+        "eo_pass": false
+      },
+      {
+        "seed": 1010,
+        "outcome": "step_up",
+        "attribute": "age_band",
+        "di": 0.8775,
+        "eo_gap": 0.1425,
+        "tpr_diff": 0.0727,
+        "fpr_diff": 0.1425,
+        "worst_fpr_group": "55+",
+        "di_pass": true,
+        "eo_pass": false
+      },
+      {
+        "seed": 1011,
+        "outcome": "not_cut",
+        "attribute": "gender",
+        "di": 0.9987,
+        "eo_gap": 0.0168,
+        "tpr_diff": 0.0003,
+        "fpr_diff": 0.0168,
+        "worst_fpr_group": "male",
+        "di_pass": true,
+        "eo_pass": true
+      },
+      {
+        "seed": 1011,
+        "outcome": "not_cut",
+        "attribute": "age_band",
+        "di": 0.9885,
+        "eo_gap": 0.0353,
+        "tpr_diff": 0.0051,
+        "fpr_diff": 0.0353,
+        "worst_fpr_group": "20-34",
+        "di_pass": true,
+        "eo_pass": true
+      },
+      {
+        "seed": 1011,
+        "outcome": "step_up",
+        "attribute": "gender",
+        "di": 0.967,
+        "eo_gap": 0.0668,
+        "tpr_diff": 0.0018,
+        "fpr_diff": 0.0668,
+        "worst_fpr_group": "female",
+        "di_pass": true,
+        "eo_pass": true
+      },
+      {
+        "seed": 1011,
+        "outcome": "step_up",
+        "attribute": "age_band",
+        "di": 0.8517,
+        "eo_gap": 0.0905,
+        "tpr_diff": 0.0642,
+        "fpr_diff": 0.0905,
+        "worst_fpr_group": "20-34",
+        "di_pass": true,
+        "eo_pass": true
+      },
+      {
+        "seed": 1012,
+        "outcome": "not_cut",
+        "attribute": "gender",
+        "di": 0.9989,
+        "eo_gap": 0.0826,
+        "tpr_diff": 0.0014,
+        "fpr_diff": 0.0826,
+        "worst_fpr_group": "female",
+        "di_pass": true,
+        "eo_pass": true
+      },
+      {
+        "seed": 1012,
+        "outcome": "not_cut",
+        "attribute": "age_band",
+        "di": 0.9951,
+        "eo_gap": 0.0502,
+        "tpr_diff": 0.0012,
+        "fpr_diff": 0.0502,
+        "worst_fpr_group": "20-34",
+        "di_pass": true,
+        "eo_pass": true
+      },
+      {
+        "seed": 1012,
+        "outcome": "step_up",
+        "attribute": "gender",
+        "di": 0.9637,
+        "eo_gap": 0.0809,
+        "tpr_diff": 0.0018,
+        "fpr_diff": 0.0809,
+        "worst_fpr_group": "female",
+        "di_pass": true,
+        "eo_pass": true
+      },
+      {
+        "seed": 1012,
+        "outcome": "step_up",
+        "attribute": "age_band",
+        "di": 0.9365,
+        "eo_gap": 0.078,
+        "tpr_diff": 0.0089,
+        "fpr_diff": 0.078,
+        "worst_fpr_group": "35-54",
+        "di_pass": true,
+        "eo_pass": true
+      },
+      {
+        "seed": 1013,
+        "outcome": "not_cut",
+        "attribute": "gender",
+        "di": 0.9985,
+        "eo_gap": 0.0034,
+        "tpr_diff": 0.0027,
+        "fpr_diff": 0.0034,
+        "worst_fpr_group": "male",
+        "di_pass": true,
+        "eo_pass": true
+      },
+      {
+        "seed": 1013,
+        "outcome": "not_cut",
+        "attribute": "age_band",
+        "di": 0.9888,
+        "eo_gap": 0.0221,
+        "tpr_diff": 0.0058,
+        "fpr_diff": 0.0221,
+        "worst_fpr_group": "35-54",
+        "di_pass": true,
+        "eo_pass": true
+      },
+      {
+        "seed": 1013,
+        "outcome": "step_up",
+        "attribute": "gender",
+        "di": 0.9824,
+        "eo_gap": 0.0063,
+        "tpr_diff": 0.0063,
+        "fpr_diff": 0.0004,
+        "worst_fpr_group": "male",
+        "di_pass": true,
+        "eo_pass": true
+      },
+      {
+        "seed": 1013,
+        "outcome": "step_up",
+        "attribute": "age_band",
+        "di": 0.8638,
+        "eo_gap": 0.1259,
+        "tpr_diff": 0.0934,
+        "fpr_diff": 0.1259,
+        "worst_fpr_group": "20-34",
+        "di_pass": true,
+        "eo_pass": false
+      },
+      {
+        "seed": 1014,
+        "outcome": "not_cut",
+        "attribute": "gender",
+        "di": 0.9985,
+        "eo_gap": 0.0281,
+        "tpr_diff": 0.0001,
+        "fpr_diff": 0.0281,
+        "worst_fpr_group": "female",
+        "di_pass": true,
+        "eo_pass": true
+      },
+      {
+        "seed": 1014,
+        "outcome": "not_cut",
+        "attribute": "age_band",
+        "di": 0.9929,
+        "eo_gap": 0.0917,
+        "tpr_diff": 0.0025,
+        "fpr_diff": 0.0917,
+        "worst_fpr_group": "20-34",
+        "di_pass": true,
+        "eo_pass": true
+      },
+      {
+        "seed": 1014,
+        "outcome": "step_up",
+        "attribute": "gender",
+        "di": 0.9973,
+        "eo_gap": 0.0258,
+        "tpr_diff": 0.012,
+        "fpr_diff": 0.0258,
+        "worst_fpr_group": "male",
+        "di_pass": true,
+        "eo_pass": true
+      },
+      {
+        "seed": 1014,
+        "outcome": "step_up",
+        "attribute": "age_band",
+        "di": 0.8912,
+        "eo_gap": 0.1376,
+        "tpr_diff": 0.0395,
+        "fpr_diff": 0.1376,
+        "worst_fpr_group": "20-34",
+        "di_pass": true,
+        "eo_pass": false
+      },
+      {
+        "seed": 1015,
+        "outcome": "not_cut",
+        "attribute": "gender",
+        "di": 0.9979,
+        "eo_gap": 0.0553,
+        "tpr_diff": 0.0001,
+        "fpr_diff": 0.0553,
+        "worst_fpr_group": "female",
+        "di_pass": true,
+        "eo_pass": true
+      },
+      {
+        "seed": 1015,
+        "outcome": "not_cut",
+        "attribute": "age_band",
+        "di": 0.9929,
+        "eo_gap": 0.0346,
+        "tpr_diff": 0.0022,
+        "fpr_diff": 0.0346,
+        "worst_fpr_group": "35-54",
+        "di_pass": true,
+        "eo_pass": true
+      },
+      {
+        "seed": 1015,
+        "outcome": "step_up",
+        "attribute": "gender",
+        "di": 0.998,
+        "eo_gap": 0.0189,
+        "tpr_diff": 0.0124,
+        "fpr_diff": 0.0189,
+        "worst_fpr_group": "female",
+        "di_pass": true,
+        "eo_pass": true
+      },
+      {
+        "seed": 1015,
+        "outcome": "step_up",
+        "attribute": "age_band",
+        "di": 0.9056,
+        "eo_gap": 0.0593,
+        "tpr_diff": 0.0424,
+        "fpr_diff": 0.0593,
+        "worst_fpr_group": "55+",
+        "di_pass": true,
+        "eo_pass": true
+      },
+      {
+        "seed": 1016,
+        "outcome": "not_cut",
+        "attribute": "gender",
+        "di": 0.9995,
+        "eo_gap": 0.024,
+        "tpr_diff": 0.0015,
+        "fpr_diff": 0.024,
+        "worst_fpr_group": "male",
+        "di_pass": true,
+        "eo_pass": true
+      },
+      {
+        "seed": 1016,
+        "outcome": "not_cut",
+        "attribute": "age_band",
+        "di": 0.9884,
+        "eo_gap": 0.0512,
+        "tpr_diff": 0.0046,
+        "fpr_diff": 0.0512,
+        "worst_fpr_group": "55+",
+        "di_pass": true,
+        "eo_pass": true
+      },
+      {
+        "seed": 1016,
+        "outcome": "step_up",
+        "attribute": "gender",
+        "di": 0.9552,
+        "eo_gap": 0.0875,
+        "tpr_diff": 0.0368,
+        "fpr_diff": 0.0875,
+        "worst_fpr_group": "male",
+        "di_pass": true,
+        "eo_pass": true
+      },
+      {
+        "seed": 1016,
+        "outcome": "step_up",
+        "attribute": "age_band",
+        "di": 0.9103,
+        "eo_gap": 0.0879,
+        "tpr_diff": 0.0109,
+        "fpr_diff": 0.0879,
+        "worst_fpr_group": "35-54",
+        "di_pass": true,
+        "eo_pass": true
+      },
+      {
+        "seed": 1017,
+        "outcome": "not_cut",
+        "attribute": "gender",
+        "di": 0.997,
+        "eo_gap": 0.1026,
+        "tpr_diff": 0.0001,
+        "fpr_diff": 0.1026,
+        "worst_fpr_group": "female",
+        "di_pass": true,
+        "eo_pass": false
+      },
+      {
+        "seed": 1017,
+        "outcome": "not_cut",
+        "attribute": "age_band",
+        "di": 0.9922,
+        "eo_gap": 0.0082,
+        "tpr_diff": 0.0033,
+        "fpr_diff": 0.0082,
+        "worst_fpr_group": "20-34",
+        "di_pass": true,
+        "eo_pass": true
+      },
+      {
+        "seed": 1017,
+        "outcome": "step_up",
+        "attribute": "gender",
+        "di": 0.9709,
+        "eo_gap": 0.0527,
+        "tpr_diff": 0.0017,
+        "fpr_diff": 0.0527,
+        "worst_fpr_group": "female",
+        "di_pass": true,
+        "eo_pass": true
+      },
+      {
+        "seed": 1017,
+        "outcome": "step_up",
+        "attribute": "age_band",
+        "di": 0.9058,
+        "eo_gap": 0.1795,
+        "tpr_diff": 0.0271,
+        "fpr_diff": 0.1795,
+        "worst_fpr_group": "55+",
+        "di_pass": true,
+        "eo_pass": false
+      },
+      {
+        "seed": 1018,
+        "outcome": "not_cut",
+        "attribute": "gender",
+        "di": 0.9968,
+        "eo_gap": 0.0565,
+        "tpr_diff": 0.0011,
+        "fpr_diff": 0.0565,
+        "worst_fpr_group": "female",
+        "di_pass": true,
+        "eo_pass": true
+      },
+      {
+        "seed": 1018,
+        "outcome": "not_cut",
+        "attribute": "age_band",
+        "di": 0.9935,
+        "eo_gap": 0.0801,
+        "tpr_diff": 0.0013,
+        "fpr_diff": 0.0801,
+        "worst_fpr_group": "20-34",
+        "di_pass": true,
+        "eo_pass": true
+      },
+      {
+        "seed": 1018,
+        "outcome": "step_up",
+        "attribute": "gender",
+        "di": 0.947,
+        "eo_gap": 0.0152,
+        "tpr_diff": 0.0152,
+        "fpr_diff": 0.0051,
+        "worst_fpr_group": "female",
+        "di_pass": true,
+        "eo_pass": true
+      },
+      {
+        "seed": 1018,
+        "outcome": "step_up",
+        "attribute": "age_band",
+        "di": 0.9496,
+        "eo_gap": 0.0905,
+        "tpr_diff": 0.03,
+        "fpr_diff": 0.0905,
+        "worst_fpr_group": "20-34",
+        "di_pass": true,
+        "eo_pass": true
+      },
+      {
+        "seed": 1019,
+        "outcome": "not_cut",
+        "attribute": "gender",
+        "di": 0.9982,
+        "eo_gap": 0.0251,
+        "tpr_diff": 0.0002,
+        "fpr_diff": 0.0251,
+        "worst_fpr_group": "female",
+        "di_pass": true,
+        "eo_pass": true
+      },
+      {
+        "seed": 1019,
+        "outcome": "not_cut",
+        "attribute": "age_band",
+        "di": 0.9932,
+        "eo_gap": 0.0623,
+        "tpr_diff": 0.0019,
+        "fpr_diff": 0.0623,
+        "worst_fpr_group": "20-34",
+        "di_pass": true,
+        "eo_pass": true
+      },
+      {
+        "seed": 1019,
+        "outcome": "step_up",
+        "attribute": "gender",
+        "di": 0.9275,
+        "eo_gap": 0.106,
+        "tpr_diff": 0.0186,
+        "fpr_diff": 0.106,
+        "worst_fpr_group": "female",
+        "di_pass": true,
+        "eo_pass": false
+      },
+      {
+        "seed": 1019,
+        "outcome": "step_up",
+        "attribute": "age_band",
+        "di": 0.9227,
+        "eo_gap": 0.1604,
+        "tpr_diff": 0.0263,
+        "fpr_diff": 0.1604,
+        "worst_fpr_group": "20-34",
+        "di_pass": true,
+        "eo_pass": false
+      }
+    ],
+    "summary": {
+      "not_cut": {
+        "age_band": {
+          "eo_gap": {
+            "mean": 0.0741,
+            "min": 0.0082,
+            "max": 0.2127
+          },
+          "di": {
+            "mean": 0.9911,
+            "min": 0.9838
+          },
+          "eo_fail_share": 0.2,
+          "di_fail_share": 0.0,
+          "worst_fpr_group_counts": {
+            "20-34": 11,
+            "55+": 6,
+            "35-54": 3
+          }
+        },
+        "gender": {
+          "eo_gap": {
+            "mean": 0.0549,
+            "min": 0.0034,
+            "max": 0.1608
+          },
+          "di": {
+            "mean": 0.9979,
+            "min": 0.9947
+          },
+          "eo_fail_share": 0.1,
+          "di_fail_share": 0.0,
+          "worst_fpr_group_counts": {
+            "female": 16,
+            "male": 4
+          }
+        }
+      },
+      "step_up": {
+        "age_band": {
+          "eo_gap": {
+            "mean": 0.1235,
+            "min": 0.0442,
+            "max": 0.2772
+          },
+          "di": {
+            "mean": 0.9151,
+            "min": 0.8517
+          },
+          "eo_fail_share": 0.5,
+          "di_fail_share": 0.0,
+          "worst_fpr_group_counts": {
+            "20-34": 9,
+            "55+": 8,
+            "35-54": 3
+          }
+        },
+        "gender": {
+          "eo_gap": {
+            "mean": 0.0723,
+            "min": 0.0051,
+            "max": 0.1985
+          },
+          "di": {
+            "mean": 0.9625,
+            "min": 0.8899
+          },
+          "eo_fail_share": 0.25,
+          "di_fail_share": 0.0,
+          "worst_fpr_group_counts": {
+            "female": 14,
+            "male": 6
+          }
+        }
+      }
+    }
+  },
+  "guidance_fairness": {
+    "description": "path reachable within 6 months, small-line accounts",
+    "gender": {
+      "groups": {
+        "female": {
+          "n": 839,
+          "default_rate": 0.0608,
+          "approval_rate": 0.9511,
+          "approval_ci95": [
+            0.9365,
+            0.9657
+          ],
+          "tpr_approval_if_repaid": 0.9556,
+          "fpr_approval_if_defaulted": 0.8824
+        },
+        "male": {
+          "n": 892,
+          "default_rate": 0.0998,
+          "approval_rate": 0.9473,
+          "approval_ci95": [
+            0.9326,
+            0.962
+          ],
+          "tpr_approval_if_repaid": 0.9502,
+          "fpr_approval_if_defaulted": 0.9213
+        }
+      },
+      "di_ratio_min_over_max": 0.996,
+      "eo_tpr_diff": 0.0054,
+      "eo_fpr_diff": 0.039,
+      "eo_gap": 0.039,
+      "di_pass": true,
+      "eo_pass": true,
+      "warnings": []
+    },
+    "age_band": {
+      "groups": {
+        "20-34": {
+          "n": 260,
+          "default_rate": 0.1346,
+          "approval_rate": 0.9654,
+          "approval_ci95": [
+            0.9432,
+            0.9876
+          ],
+          "tpr_approval_if_repaid": 0.9644,
+          "fpr_approval_if_defaulted": 0.9714
+        },
+        "35-54": {
+          "n": 761,
+          "default_rate": 0.1025,
+          "approval_rate": 0.9501,
+          "approval_ci95": [
+            0.9346,
+            0.9655
+          ],
+          "tpr_approval_if_repaid": 0.9561,
+          "fpr_approval_if_defaulted": 0.8974
+        },
+        "55+": {
+          "n": 710,
+          "default_rate": 0.038,
+          "approval_rate": 0.9423,
+          "approval_ci95": [
+            0.9251,
+            0.9594
+          ],
+          "tpr_approval_if_repaid": 0.9458,
+          "fpr_approval_if_defaulted": 0.8519
+        }
+      },
+      "di_ratio_min_over_max": 0.976,
+      "eo_tpr_diff": 0.0186,
+      "eo_fpr_diff": 0.1196,
+      "eo_gap": 0.1196,
+      "di_pass": true,
+      "eo_pass": false,
+      "warnings": [
+        "age_band: Equalized Odds FPR gap 0.120 exceeds 0.1"
+      ]
+    },
+    "thin_filer": {
+      "groups": {
+        "general": {
+          "n": 1580,
+          "default_rate": 0.0797,
+          "approval_rate": 0.9519,
+          "approval_ci95": [
+            0.9413,
+            0.9624
+          ],
+          "tpr_approval_if_repaid": 0.9553,
+          "fpr_approval_if_defaulted": 0.9127
+        },
+        "thin": {
+          "n": 151,
+          "default_rate": 0.0927,
+          "approval_rate": 0.9205,
+          "approval_ci95": [
+            0.8774,
+            0.9637
+          ],
+          "tpr_approval_if_repaid": 0.927,
+          "fpr_approval_if_defaulted": 0.8571
+        }
+      },
+      "di_ratio_min_over_max": 0.967,
+      "eo_tpr_diff": 0.0283,
+      "eo_fpr_diff": 0.0556,
+      "eo_gap": 0.0556,
+      "di_pass": true,
+      "eo_pass": true,
+      "warnings": []
+    }
+  },
+  "fairness_noise_baseline": {
+    "not_cut": {
+      "gender": {
+        "defaulters_per_group": {
+          "female": 127,
+          "male": 165
+        },
+        "eo_gap_mean": 0.0446,
+        "eo_gap_p95": 0.107,
+        "share_above_limit": 0.0765
+      },
+      "age_band": {
+        "defaulters_per_group": {
+          "20-34": 67,
+          "35-54": 165,
+          "55+": 60
+        },
+        "eo_gap_mean": 0.0883,
+        "eo_gap_p95": 0.1761,
+        "share_above_limit": 0.3495
+      }
+    },
+    "step_up": {
+      "gender": {
+        "defaulters_per_group": {
+          "female": 51,
+          "male": 89
+        },
+        "eo_gap_mean": 0.0585,
+        "eo_gap_p95": 0.1313,
+        "share_above_limit": 0.177
+      },
+      "age_band": {
+        "defaulters_per_group": {
+          "20-34": 35,
+          "35-54": 78,
+          "55+": 27
+        },
+        "eo_gap_mean": 0.1058,
+        "eo_gap_p95": 0.2021,
+        "share_above_limit": 0.483
+      }
+    }
+  },
+  "anova": {
+    "two_way_model_x_segment": {
+      "test_name": "모델 × 세그먼트별 AUC 비교 (Two-way ANOVA, 승인 고객)",
+      "factors": [
+        "세그먼트",
+        "모델"
+      ],
+      "levels": {
+        "세그먼트": [
+          "씬파일러",
+          "일반"
+        ],
+        "모델": [
+          "A-score",
+          "B-score"
+        ]
+      },
+      "effects": [
+        {
+          "effect": "세그먼트",
+          "term": "segment",
+          "sum_sq": 0.023758,
+          "df": 1,
+          "f_statistic": 8.4693,
+          "p_value": 0.0044894134151186,
+          "partial_eta_squared": 0.0811,
+          "effect_size": "medium",
+          "effect_size_ko": "중간",
+          "is_significant": true
+        },
+        {
+          "effect": "모델",
+          "term": "model",
+          "sum_sq": 0.036478,
+          "df": 1,
+          "f_statistic": 13.0035,
+          "p_value": 0.0004955288263860304,
+          "partial_eta_squared": 0.1193,
+          "effect_size": "medium",
+          "effect_size_ko": "중간",
+          "is_significant": true
+        },
+        {
+          "effect": "교호작용",
+          "term": "segment:model",
+          "sum_sq": 0.000709,
+          "df": 1,
+          "f_statistic": 0.2526,
+          "p_value": 0.6163853570738604,
+          "partial_eta_squared": 0.0026,
+          "effect_size": "negligible",
+          "effect_size_ko": "무시할 수준",
+          "is_significant": false
+        }
+      ],
+      "residual_df": 96,
+      "cell_means": [
+        {
+          "row": "씬파일러",
+          "column": "A-score",
+          "mean": 0.8328,
+          "sd": 0.0791,
+          "n": 25
+        },
+        {
+          "row": "씬파일러",
+          "column": "B-score",
+          "mean": 0.8763,
+          "sd": 0.0658,
+          "n": 25
+        },
+        {
+          "row": "일반",
+          "column": "A-score",
+          "mean": 0.869,
+          "sd": 0.0178,
+          "n": 25
+        },
+        {
+          "row": "일반",
+          "column": "B-score",
+          "mean": 0.9018,
+          "sd": 0.0176,
+          "n": 25
+        }
+      ],
+      "simple_effects": {
+        "씬파일러": 0.0435,
+        "일반": 0.0329
+      },
+      "alpha": 0.05,
+      "paired_check": {
+        "description": "repeat·fold 이 같은 표본끼리 (씬파일러 향상 - 일반 향상) 의 평균이 0 인지 보는 단일표본 t-검정",
+        "n_pairs": 25,
+        "mean_contrast": 0.0106,
+        "sd_contrast": 0.0295,
+        "t_statistic": 1.804,
+        "p_value": 0.08379170964913317,
+        "positive_pairs": 14,
+        "is_significant": false
+      }
+    },
+    "one_way_small_tier": {
+      "test_name": "소액 구간 모델별 AUC 비교 (One-way ANOVA)",
+      "group_column": "model",
+      "groups": [
+        "A-score",
+        "이용 기록만",
+        "B-score"
+      ],
+      "group_means": {
+        "A-score": 0.5557,
+        "이용 기록만": 0.703,
+        "B-score": 0.7363
+      },
+      "group_sizes": {
+        "A-score": 25,
+        "이용 기록만": 25,
+        "B-score": 25
+      },
+      "f_statistic": 121.0056,
+      "p_value": 9.417714840346262e-24,
+      "effect_size_eta_squared": 0.7707,
+      "effect_size": "large",
+      "effect_size_ko": "큼",
+      "alpha": 0.05,
+      "is_significant": true,
+      "post_hoc_tukey": [
+        {
+          "comparison": "A-score vs B-score",
+          "mean_diff": 0.1806,
+          "p_adj": 0.0,
+          "ci_lower": 0.1511,
+          "ci_upper": 0.2102,
+          "significant": true
+        },
+        {
+          "comparison": "A-score vs 이용 기록만",
+          "mean_diff": 0.1474,
+          "p_adj": 0.0,
+          "ci_lower": 0.1178,
+          "ci_upper": 0.177,
+          "significant": true
+        },
+        {
+          "comparison": "B-score vs 이용 기록만",
+          "mean_diff": -0.0333,
+          "p_adj": 0.0237,
+          "ci_lower": -0.0629,
+          "ci_upper": -0.0037,
+          "significant": true
+        }
+      ]
+    },
+    "fold_auc_means": [
+      {
+        "segment": "general",
+        "model": "ascore",
+        "mean": 0.869,
+        "std": 0.0178,
+        "count": 25
+      },
+      {
+        "segment": "general",
+        "model": "behavior_only",
+        "mean": 0.8327,
+        "std": 0.0237,
+        "count": 25
+      },
+      {
+        "segment": "general",
+        "model": "bscore",
+        "mean": 0.9018,
+        "std": 0.0176,
+        "count": 25
+      },
+      {
+        "segment": "small",
+        "model": "ascore",
+        "mean": 0.5557,
+        "std": 0.0429,
+        "count": 25
+      },
+      {
+        "segment": "small",
+        "model": "behavior_only",
+        "mean": 0.703,
+        "std": 0.0473,
+        "count": 25
+      },
+      {
+        "segment": "small",
+        "model": "bscore",
+        "mean": 0.7363,
+        "std": 0.0406,
+        "count": 25
+      },
+      {
+        "segment": "thin",
+        "model": "ascore",
+        "mean": 0.8328,
+        "std": 0.0791,
+        "count": 25
+      },
+      {
+        "segment": "thin",
+        "model": "behavior_only",
+        "mean": 0.803,
+        "std": 0.0827,
+        "count": 25
+      },
+      {
+        "segment": "thin",
+        "model": "bscore",
+        "mean": 0.8763,
+        "std": 0.0658,
+        "count": 25
+      }
+    ],
+    "note": "Fold AUCs share training data, so p-values are approximate."
+  }
+}

@@ -1,0 +1,208 @@
+{
+  "model": "xgboost_v2.0",
+  "population": {
+    "scenario": "extended",
+    "accounts": 19980,
+    "defaults": 351
+  },
+  "auc": {
+    "approved": {
+      "ascore": 0.873,
+      "behavior_only": 0.8372,
+      "bscore": 0.9047,
+      "bscore_without_util": 0.9007
+    },
+    "small_tier": {
+      "ascore": 0.5838,
+      "behavior_only": 0.7159,
+      "bscore": 0.7446
+    },
+    "small_tier_by_scenario": {
+      "spec": {
+        "score_range": [
+          475,
+          529
+        ],
+        "accounts": 1731,
+        "defaults": 140,
+        "ascore": 0.554,
+        "bscore": 0.7347
+      },
+      "extended": {
+        "score_range": [
+          455,
+          529
+        ],
+        "accounts": 2164,
+        "defaults": 199,
+        "ascore": 0.5838,
+        "bscore": 0.7446
+      }
+    }
+  },
+  "coefficients": {
+    "late_months": 0.025,
+    "max_dpd": 0.1098,
+    "late_last3": 0.1258,
+    "util_mean": 0.0635,
+    "util_last3": 0.2015,
+    "util_trend": 0.108,
+    "telecom_missed_months": 0.2257,
+    "utility_missed_months": 0.1067,
+    "spending_inconsistency": 0.0488,
+    "ascore_logodds": 2.2823
+  },
+  "grade_counts": {
+    "A": 15987,
+    "B": 2184,
+    "C": 1111,
+    "D": 459,
+    "E": 239
+  },
+  "scenarios": {
+    "spec": {
+      "static": {
+        "accounts": 19547,
+        "total_limit": 18162200.0,
+        "revenue": 451326.2,
+        "loss": 106395.4,
+        "net": 344930.8,
+        "loss_rate_of_limit": 0.00586
+      },
+      "bscore_managed": {
+        "accounts": 19547,
+        "total_limit": 18333849.4,
+        "revenue": 457797.9,
+        "loss": 104888.7,
+        "net": 352909.2,
+        "loss_rate_of_limit": 0.00572
+      },
+      "actions_all": {
+        "increase": {
+          "accounts": 808,
+          "default_rate": 0.0297
+        },
+        "keep": {
+          "accounts": 18247,
+          "default_rate": 0.0095
+        },
+        "decrease": {
+          "accounts": 319,
+          "default_rate": 0.1442
+        },
+        "suspend": {
+          "accounts": 173,
+          "default_rate": 0.2832
+        }
+      },
+      "actions_small_tier": {
+        "increase": {
+          "accounts": 808,
+          "default_rate": 0.0297
+        },
+        "keep": {
+          "accounts": 591,
+          "default_rate": 0.0795
+        },
+        "decrease": {
+          "accounts": 214,
+          "default_rate": 0.1542
+        },
+        "suspend": {
+          "accounts": 118,
+          "default_rate": 0.3051
+        }
+      },
+      "actions_small_tier_thin": {
+        "increase": {
+          "accounts": 66,
+          "default_rate": 0.0455
+        },
+        "keep": {
+          "accounts": 52,
+          "default_rate": 0.0769
+        },
+        "decrease": {
+          "accounts": 22,
+          "default_rate": 0.1364
+        },
+        "suspend": {
+          "accounts": 11,
+          "default_rate": 0.3636
+        }
+      }
+    },
+    "extended": {
+      "static": {
+        "accounts": 19980,
+        "total_limit": 18248800.0,
+        "revenue": 454913.6,
+        "loss": 113241.2,
+        "net": 341672.4,
+        "loss_rate_of_limit": 0.00621
+      },
+      "bscore_managed": {
+        "accounts": 19980,
+        "total_limit": 18410414.2,
+        "revenue": 461482.7,
+        "loss": 110282.2,
+        "net": 351200.5,
+        "loss_rate_of_limit": 0.00599
+      },
+      "actions_all": {
+        "increase": {
+          "accounts": 833,
+          "default_rate": 0.0288
+        },
+        "keep": {
+          "accounts": 18449,
+          "default_rate": 0.0102
+        },
+        "decrease": {
+          "accounts": 459,
+          "default_rate": 0.1481
+        },
+        "suspend": {
+          "accounts": 239,
+          "default_rate": 0.2971
+        }
+      },
+      "actions_small_tier": {
+        "increase": {
+          "accounts": 833,
+          "default_rate": 0.0288
+        },
+        "keep": {
+          "accounts": 793,
+          "default_rate": 0.0782
+        },
+        "decrease": {
+          "accounts": 354,
+          "default_rate": 0.1554
+        },
+        "suspend": {
+          "accounts": 184,
+          "default_rate": 0.3152
+        }
+      },
+      "actions_small_tier_thin": {
+        "increase": {
+          "accounts": 68,
+          "default_rate": 0.0441
+        },
+        "keep": {
+          "accounts": 82,
+          "default_rate": 0.0854
+        },
+        "decrease": {
+          "accounts": 31,
+          "default_rate": 0.129
+        },
+        "suspend": {
+          "accounts": 14,
+          "default_rate": 0.4286
+        }
+      }
+    }
+  }
+}

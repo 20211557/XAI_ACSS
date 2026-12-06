@@ -1,0 +1,180 @@
+# Post-approval lifecycle experiment: A-score tiers -> 12 months of simulated account behavior -> B-score.
+# Experimental extension, not part of the mission checklist. The approval rule in scoring.yaml is unchanged.
+# Educational use only. Not for real financial decisions. Every amount and rate here is an assumption.
+seed: 42
+population: test            # split of data/processed/gmsc_sim.csv the experiment runs on
+# Real card data used only to calibrate the behavior simulator (gitignored). CSV copy of the UCI
+# "default of credit card clients" data: huggingface.co/datasets/scikit-learn/credit-card-clients
+taiwan_data: data/raw/taiwan/UCI_Credit_Card.csv
+
+# Credit-line tiers by A-score (score from scoring.yaml). Rows below small.min_score are declined.
+# spec:     approval set unchanged (score >= 475); grade C (475-529) gets the small line instead of the standard one.
+# extended: also gives the small line to the band just below the cutoff (455-474, top of grade D).
+scenarios:
+  spec:     {standard_min_score: 530, small_min_score: 475}
+  extended: {standard_min_score: 530, small_min_score: 455}
+
+# Credit line per tier, in KRW 10,000 (manwon). Revolving line (overdraft-style loan).
+limits: {standard: 1000, small: 200, step_up: 500}   # step_up: line after a month-12 increase
+
+# Behavior simulation (label-driven). Timeline per approved account:
+#   months 1..observation_months: observation window, the B-score is built from these months only
+#   after that: performance window; the GMSC label (90+ days past due within 2 years) is assumed to
+#   happen there, so the observation window never contains a 90+ event.
+observation_months: 12
+behavior:
+  # Monthly hidden stress z[i, m] (higher = worse):
+  #   R[i]    = risk_weight * T[i] + sqrt(1 - risk_weight^2) * u[i]     (T: liability consistent with the label)
+  #   e[i, m] = ar * e[i, m-1] + sqrt(1 - ar^2) * eps[i, m]              (persistent monthly shock)
+  #   z[i, m] = (R[i] + monthly_noise * e[i, m]) / sqrt(1 + monthly_noise^2) + drift * y[i] * m / observation_months
+  # drift makes later defaulters deteriorate toward the end of the window.
+  #
+  # Calibrated to the STRUCTURE of real card data (UCI Taiwan, 30,000 clients, 6 months; reference numbers
+  # from python -m src.lifecycle.taiwan -> reports/lifecycle/taiwan_reference.json). Levels are not copied
+  # (Taiwan default rate 22%, monthly late share 13.9%, a high-risk period). Targets and simulator values
+  # (GMSC test split, src.lifecycle __main__ -> stage1/stage2 summaries). The first two rows use only the
+  # labels; the last two also use the A-score, shown for the shipped model v2.0 (v1.0 in brackets):
+  #   late persistence P(late | late last month)       Taiwan 0.76            simulator 0.744
+  #   utilization: mean monthly change, r(first, last)  Taiwan 0.057, 0.72     simulator 0.064, 0.78
+  #   AUC added by utilization on top of late history   Taiwan +0.001          simulator +0.004 [+0.008]
+  #     (Taiwan +0.016 only when flags for the U shape are added; linear utilization adds almost nothing)
+  #   AUC gain in the small-line band of the spec scenario (475-529), A-score -> B-score
+  #                                                     Taiwan +0.19 in its middle band (next-month label);
+  #                                                     target +0.15 to 0.19 because our label is further
+  #                                                     away; simulator +0.181 (0.554 -> 0.735) [+0.180]
+  #     The extended band (455-529) gives +0.161 [+0.164]: the A-score already separates 455-474 from
+  #     475-529 a little, so the wider band starts higher. Both are in stage2_summary (small_tier_by_scenario).
+  #   Current values include the alternative-data inputs (alt_behavior); before them: +0.007 and +0.173.
+  #   monthly late share kept at the earlier level (about 4.5%), not Taiwan's.
+  risk_weight: 0.55
+  monthly_noise: 1.0
+  ar: 0.9
+  drift: 0.4
+  # Days-past-due bucket of the month: 0 = paid on time, 1 = 1-29, 2 = 30-59, 3 = 60-89.
+  # Bucket k is reached when z exceeds dpd_thresholds[k-1].
+  dpd_thresholds: [1.75, 2.35, 2.85]
+  # Share of the line in use at month end:
+  #   Phi(util_mean + util_habit * h[i] + util_slope * z[i, m] + util_noise * v[i, m])
+  #   h[i] ~ N(0, 1): personal usage habit, independent of risk (heavy vs light users)
+  #   v[i, m] = util_ar * v[i, m-1] + sqrt(1 - util_ar^2) * N(0, 1): month-to-month drift
+  # The habit and util_ar keep each person's utilization stable over the year (see the targets above).
+  # Utilization adds little on top of late history, as in the Taiwan data. The Taiwan U shape (very low
+  # use also riskier) is not modeled: its cause is unknown and may be specific to that data.
+  util_mean: -0.6
+  util_habit: 0.5
+  util_slope: 0.5
+  util_noise: 0.3
+  util_ar: 0.7
+  util_decimals: 3
+
+# Alternative-data months (only the ACTIONABLE variables of configs/actionability.yaml). Each starts
+# from the account's value at approval and moves with the monthly stress z (src/lifecycle/behavior.py):
+#   bills (telecom, utility): P(missed) = Phi(Phi^-1(1 - rate at approval) + stress_weight * z)
+#   spending consistency: value at approval - spending_stress * z + spending_noise * N(0, 1), in [0, 100]
+# No new default information is added (team decision): no real data exists to size one.
+alt_behavior:
+  rate_clip: [0.02, 0.98]
+  stress_weight: 0.5
+  spending_stress: 5.0
+  spending_noise: 5.0
+
+# B-score: re-scores approved accounts at the end of the observation window.
+bscore:
+  population: extended        # accounts approved under this scenario (the larger approved set)
+  # late30_months is left out: it overlaps late_months and max_dpd and got a negative coefficient (more
+  # 30+ day months = "safer"), which would make the explanations wrong. Dropping it changed the approved
+  # AUC by -0.0004; forcing all coefficients >= 0 instead set it to exactly 0 (same result).
+  # Every coefficient must be >= 0 (higher = riskier); src.lifecycle stops if one is negative.
+  features: [late_months, max_dpd, late_last3, util_mean, util_last3, util_trend,
+             telecom_missed_months, utility_missed_months, spending_inconsistency]
+  include_ascore: true        # adds the A-score log-odds, ln(PD / (1 - PD)), as an input
+  C: 1.0                      # LogisticRegression inverse regularization strength
+  cv_folds: 5                 # out-of-fold predictions on the test split (the shipped A-score never saw it)
+
+# Line management at month 12 by B-score grade (grades and score scale from scoring.yaml).
+#   increase: only accounts in increase.eligible_tiers; they move to increase.to_tier (its line and rate).
+#     Other accounts with that grade keep their line. Grades A and B mean a re-score of 530 or more, the
+#     same bar as the standard line at application.
+#     Step-up, not full graduation: with the Taiwan-calibrated behavior, small-line accounts re-scored at
+#     530+ still defaulted at 4.2% (standard line 0.74%). Moving them straight to the standard line and rate
+#     raised the loss (+6,751 vs no review, spec scenario); a step to 500 at the small-line rate lowered it
+#     (-578) and gave the highest net of the variants compared (measured with model v1.0, before
+#     late30_months was dropped). Current inputs, model v2.0: step-up gives loss -629 and net +5,894.
+#   keep/decrease: new line = old line x multiplier; a cut never goes below the drawn balance.
+#   suspend: no new draws, the line shrinks to the drawn balance.
+actions:
+  A: {action: increase}
+  B: {action: increase}
+  C: {action: keep, multiplier: 1.0}
+  D: {action: decrease, multiplier: 0.5}
+  E: {action: suspend, multiplier: 0.0}
+increase: {eligible_tiers: [small], to_tier: step_up}
+
+# Profit and loss over the performance window (months 13-24, where the GMSC label happens).
+#   drawn   = utilization (mean of months 10-12) x line; after an increase, the same utilization of the new line
+#   EAD     = drawn + ccf x (line - drawn)                 (defaulters draw part of the unused line first)
+#   loss    = label x lgd x EAD
+#   revenue = (1 - label) x annual_rate[tier] x drawn       (no revenue counted from defaulters)
+economics:
+  lgd: 0.8
+  ccf: 0.5
+  # small line priced higher for its risk (legal cap 20%); a stepped-up line keeps the small-line rate
+  annual_rate: {standard: 0.08, small: 0.15, step_up: 0.15}
+
+# Break-even annual rate per A-score band, from the REAL default rate of the band (test split labels):
+#   (1 - p) x r x u = p x lgd x (u + ccf x (1 - u))   ->   r = p x lgd x (u + ccf x (1 - u)) / ((1 - p) x u)
+#   p: band default rate, u: utilization of the line, ccf from economics. The line amount cancels out.
+# No funding or operating cost is included, so a real lender needs more than this rate (a lower bound).
+break_even:
+  lgd: [0.4, 0.6, 0.8]
+  utilization: [0.3, 0.5, 1.0]
+  rate_cap: 0.20            # Korean legal maximum interest rate
+  bands:                    # [min_score, max_score] of the A-score, inclusive
+    standard: [530, 1000]
+    small: [475, 529]
+    extension: [455, 474]  # added to the small line in the extended scenario
+    below_455: [0, 454]
+
+# Stage 3: reasons and guidance after the month-12 review (src/lifecycle/guidance.py).
+# Guided: every small-line account, and standard-line accounts that were decreased or suspended.
+# Goal: cut lines aim to be restored (score bar of the lowest non-cut grade, 475); other small lines aim
+# for a step-up (lowest grade with action increase, 530). Bars come from actions + scoring.yaml grades.
+guidance:
+  scenario: spec              # main scenario (approval rule of the mission unchanged)
+  # Reviews tried in order: 6 = next review at month 18 (window months 7-18); 12 = month 24 (months
+  # 13-24, all old late months gone). The first horizon that reaches bar + margin is the path given.
+  horizons: [6, 12]
+  # Line use kept over those months (share of the line granted at approval); messages show it as an amount
+  utilization_grid: [0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5,
+                     0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95]
+  max_reasons: 2              # behavior inputs listed as reasons, largest first
+  examples: 3                 # example messages per group and outcome in the summary
+  # Paths aim margin points above the bar, as the A-score recourse does (target 495 vs cutoff 475), so a
+  # retrained B-score still passes them. A path counts only when it reaches bar + margin.
+  # Rule: the smallest margin at which at least 99% of the paths in each group keep a rate >= 0.8.
+  # Model v2.0, spec scenario, B-score with the alternative-data inputs, horizons 6 and 12, 5% grid:
+  #   margin   small lines: reachable in 6 m / in 12 m / kept >= 0.8   cut standard lines: kept >= 0.8
+  #     5          98.4% / 100%  /  87.6%                              79.4%
+  #    10          97.1% / 100%  /  99.8%                              95.0%
+  #    15          94.9% / 99.9% / 100%                                99.4%
+  #    20          91.7% / 99.4% / 100%                               100%    (the A-score recourse margin)
+  # Without the alternative-data inputs the rule gave 5 (keep >= 0.8 for 99.4% / 100%): the three
+  # bill and spending inputs overlap, so refits move more and the paths need more room.
+  margin: 15
+  # Keep rate of a path: share of B-scores refit on a random sample_share of the B-score population that
+  # still score the path at or above the bar (same method as src.models.path_robustness).
+  robustness: {models: 20, sample_share: 0.8, seed: 2026, min_keep_rate: 0.8}   # 0.8: charter target
+
+# Stage 3 checks (src/lifecycle/checks.py): fairness of the actions (thresholds from config.yaml fairness)
+# and ANOVA on repeated K-fold AUCs over the approved accounts of the guidance scenario.
+checks:
+  folds: 5
+  repeats: 5
+  # Fairness of the actions repeated over simulation seeds (behavior and B-score folds change).
+  # The main run's seed (42) gave a step-up age-band EO gap of 0.042, while 20 other seeds averaged 0.123.
+  fairness_seeds: {count: 20, start: 1000}
+  # Noise baseline: group labels shuffled within each label value, so only sample size acts. With 27-78
+  # defaulters per age band in the small-line band, shuffled labels already exceed EO 0.10 in about half
+  # of the runs (mean gap 0.107), the same as the real age bands over seeds (0.123, 50%). The gaps are
+  # treated as sample noise and not mitigated (analysis of 2026-12-06); recheck with more defaulters.
+  noise_baseline_runs: 2000
