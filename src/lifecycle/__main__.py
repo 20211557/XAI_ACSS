@@ -25,7 +25,8 @@ from src.lifecycle.behavior import (ALT_HABIT, BEHAVIOR_FEATURES, simulate_behav
                                     summarize_behavior, to_arrays)
 from src.lifecycle.bscore import (action_table, b_grades, bscore_inputs, check_signs, coefficients, make_model,
                                   manage_lines, out_of_fold_pd, profit_and_loss, static_lines)
-from src.lifecycle.checks import action_fairness, anova_tests, fairness_over_seeds, fold_aucs, noise_baseline
+from src.lifecycle.checks import (action_fairness, anova_tests, fairness_over_seeds, fold_aucs,
+                                  guidance_fairness, noise_baseline)
 from src.lifecycle.economics import break_even_table
 from src.lifecycle.guidance import build_guidance, goals, refit_models, summarize_guidance, target_scores
 from src.models.scoring import load_config as load_scoring
@@ -253,6 +254,11 @@ def stage3(cfg: dict, df: pd.DataFrame, y: np.ndarray, thin: np.ndarray, decisio
                                        cfg["guidance"]["robustness"]["min_keep_rate"]),
         "fairness": action_fairness(action, y_r, tier == "small", groups, project_cfg["fairness"]),
         "fairness_over_seeds": fair_seeds,
+        "guidance_fairness": guidance_fairness(
+            gd, y_r[guided],
+            {k: pd.Series(np.asarray(v)[guided]) for k, v in groups.items()}
+            | {"thin_filer": pd.Series(np.where(thin_r[guided], "thin", "general"))},
+            cfg["guidance"]["horizons"][0], project_cfg["fairness"]),
         "fairness_noise_baseline": noise_baseline(action, y_r, tier == "small", groups, project_cfg["fairness"],
                                                   cfg["checks"]["noise_baseline_runs"], cfg["seed"]),
         "anova": anova_tests(aucs, project_cfg["statistics"]),

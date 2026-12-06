@@ -272,54 +272,54 @@
         "kind": "6m",
         "action": "keep",
         "reasons_ko": "최근 12개월 중 통신비 4개월 미납; 12개월 평균 한도 사용률 57%",
-        "message_ko": "앞으로 6개월 동안 매달 대출 상환금과 통신비·공과금을 제때 내고, 한도 사용 잔액을 50만 원(한도의 25%) 이하로 유지하시면, 6개월 뒤 재평가에서 한도 증액 대상이 될 수 있습니다.",
+        "message_ko": "앞으로 6개월 동안 매달 대출 상환금과 통신비·공과금을 제때 내고, 한도 사용 잔액을 50만 원 이하로 유지하시면, 6개월 뒤 재평가에서 한도 증액 대상이 될 수 있습니다.",
         "reasons_en": "telecom bill missed in 4 of 12 months; average line use 57% over 12 months",
-        "message_en": "pay your loan, telecom and utility bills on time every month for the next 6 months and keep the balance at or below 500,000 KRW (25% of the line); you can then be eligible for a higher line at the review in 6 months."
+        "message_en": "pay your loan, telecom and utility bills on time every month for the next 6 months and keep the balance at or below 500,000 KRW; you can then be eligible for a higher line at the review in 6 months."
       },
       {
         "group": "small_tier",
         "kind": "6m",
         "action": "keep",
         "reasons_ko": "최근 12개월 중 통신비 5개월 미납; 가장 긴 연체 1~29일",
-        "message_ko": "앞으로 6개월 동안 매달 대출 상환금과 통신비·공과금을 제때 내고, 한도 사용 잔액을 지금 수준(약 12만 원, 한도의 6%) 이하로 유지하시면, 6개월 뒤 재평가에서 한도 증액 대상이 될 수 있습니다.",
+        "message_ko": "앞으로 6개월 동안 매달 대출 상환금과 통신비·공과금을 제때 내고, 한도 사용 잔액을 지금 수준(약 12만 원) 이하로 유지하시면, 6개월 뒤 재평가에서 한도 증액 대상이 될 수 있습니다.",
         "reasons_en": "telecom bill missed in 5 of 12 months; longest delay 1-29 days",
-        "message_en": "pay your loan, telecom and utility bills on time every month for the next 6 months and keep the balance at or below today's level (about 120,000 KRW, 6% of the line); you can then be eligible for a higher line at the review in 6 months."
+        "message_en": "pay your loan, telecom and utility bills on time every month for the next 6 months and keep the balance at or below today's level (about 120,000 KRW); you can then be eligible for a higher line at the review in 6 months."
       },
       {
         "group": "small_tier",
         "kind": "6m",
         "action": "suspend",
         "reasons_ko": "최근 3개월 중 3개월 연체; 가장 긴 연체 30~59일",
-        "message_ko": "앞으로 6개월 동안 매달 대출 상환금과 통신비·공과금을 제때 내고, 한도 사용 잔액을 60만 원(한도의 30%) 이하로 유지하시면, 6개월 뒤 재평가에서 한도 회복 대상이 될 수 있습니다.",
+        "message_ko": "앞으로 6개월 동안 매달 대출 상환금과 통신비·공과금을 제때 내고, 한도 사용 잔액을 60만 원 이하로 유지하시면, 6개월 뒤 재평가에서 한도 회복 대상이 될 수 있습니다.",
         "reasons_en": "late in 3 of the last 3 months; longest delay 30-59 days",
-        "message_en": "pay your loan, telecom and utility bills on time every month for the next 6 months and keep the balance at or below 600,000 KRW (30% of the line); you can then be eligible to have the line restored at the review in 6 months."
+        "message_en": "pay your loan, telecom and utility bills on time every month for the next 6 months and keep the balance at or below 600,000 KRW; you can then be eligible to have the line restored at the review in 6 months."
       },
       {
         "group": "small_tier",
         "kind": "12m",
         "action": "keep",
         "reasons_ko": "최근 12개월 중 공과금 5개월 미납; 최근 12개월 중 통신비 3개월 미납",
-        "message_ko": "6개월 안에는 어렵지만, 앞으로 12개월 동안 매달 대출 상환금과 통신비·공과금을 제때 내고, 한도 사용 잔액을 지금 수준(약 9만 원, 한도의 4%) 이하로 유지하시면, 12개월 뒤 재평가에서 한도 증액 대상이 될 수 있습니다.",
+        "message_ko": "6개월 안에는 어렵지만, 앞으로 12개월 동안 매달 대출 상환금과 통신비·공과금을 제때 내고, 한도 사용 잔액을 지금 수준(약 9만 원) 이하로 유지하시면, 12개월 뒤 재평가에서 한도 증액 대상이 될 수 있습니다.",
         "reasons_en": "utility bill missed in 5 of 12 months; telecom bill missed in 3 of 12 months",
-        "message_en": "Not within 6 months, but: pay your loan, telecom and utility bills on time every month for the next 12 months and keep the balance at or below today's level (about 90,000 KRW, 4% of the line); you can then be eligible for a higher line at the review in 12 months."
+        "message_en": "Not within 6 months, but: pay your loan, telecom and utility bills on time every month for the next 12 months and keep the balance at or below today's level (about 90,000 KRW); you can then be eligible for a higher line at the review in 12 months."
       },
       {
         "group": "small_tier",
         "kind": "12m",
         "action": "keep",
         "reasons_ko": "최근 3개월 평균 한도 사용률 50%; 소비 일관성 38/100",
-        "message_ko": "6개월 안에는 어렵지만, 앞으로 12개월 동안 매달 대출 상환금과 통신비·공과금을 제때 내고, 한도 사용 잔액을 20만 원(한도의 10%) 이하로 유지하시면, 12개월 뒤 재평가에서 한도 증액 대상이 될 수 있습니다.",
+        "message_ko": "6개월 안에는 어렵지만, 앞으로 12개월 동안 매달 대출 상환금과 통신비·공과금을 제때 내고, 한도 사용 잔액을 20만 원 이하로 유지하시면, 12개월 뒤 재평가에서 한도 증액 대상이 될 수 있습니다.",
         "reasons_en": "line use 50% in the last 3 months; spending consistency 38/100",
-        "message_en": "Not within 6 months, but: pay your loan, telecom and utility bills on time every month for the next 12 months and keep the balance at or below 200,000 KRW (10% of the line); you can then be eligible for a higher line at the review in 12 months."
+        "message_en": "Not within 6 months, but: pay your loan, telecom and utility bills on time every month for the next 12 months and keep the balance at or below 200,000 KRW; you can then be eligible for a higher line at the review in 12 months."
       },
       {
         "group": "small_tier",
         "kind": "12m",
         "action": "keep",
         "reasons_ko": "최근 12개월 중 통신비 4개월 미납; 처음 3개월보다 최근 3개월 사용률 +13%p",
-        "message_ko": "6개월 안에는 어렵지만, 앞으로 12개월 동안 매달 대출 상환금과 통신비·공과금을 제때 내고, 한도 사용 잔액을 20만 원(한도의 10%) 이하로 유지하시면, 12개월 뒤 재평가에서 한도 증액 대상이 될 수 있습니다.",
+        "message_ko": "6개월 안에는 어렵지만, 앞으로 12개월 동안 매달 대출 상환금과 통신비·공과금을 제때 내고, 한도 사용 잔액을 20만 원 이하로 유지하시면, 12개월 뒤 재평가에서 한도 증액 대상이 될 수 있습니다.",
         "reasons_en": "telecom bill missed in 4 of 12 months; line use +13 points vs the first 3 months",
-        "message_en": "Not within 6 months, but: pay your loan, telecom and utility bills on time every month for the next 12 months and keep the balance at or below 200,000 KRW (10% of the line); you can then be eligible for a higher line at the review in 12 months."
+        "message_en": "Not within 6 months, but: pay your loan, telecom and utility bills on time every month for the next 12 months and keep the balance at or below 200,000 KRW; you can then be eligible for a higher line at the review in 12 months."
       },
       {
         "group": "small_tier",
@@ -344,27 +344,27 @@
         "kind": "6m",
         "action": "decrease",
         "reasons_ko": "최근 12개월 중 통신비 6개월 미납; 최근 3개월 평균 한도 사용률 55%",
-        "message_ko": "앞으로 6개월 동안 매달 대출 상환금과 통신비·공과금을 제때 내고, 한도 사용 잔액을 지금 수준(약 550만 원, 한도의 55%) 이하로 유지하시면, 6개월 뒤 재평가에서 한도 회복 대상이 될 수 있습니다.",
+        "message_ko": "앞으로 6개월 동안 매달 대출 상환금과 통신비·공과금을 제때 내고, 한도 사용 잔액을 지금 수준(약 550만 원) 이하로 유지하시면, 6개월 뒤 재평가에서 한도 회복 대상이 될 수 있습니다.",
         "reasons_en": "telecom bill missed in 6 of 12 months; line use 55% in the last 3 months",
-        "message_en": "pay your loan, telecom and utility bills on time every month for the next 6 months and keep the balance at or below today's level (about 5,500,000 KRW, 55% of the line); you can then be eligible to have the line restored at the review in 6 months."
+        "message_en": "pay your loan, telecom and utility bills on time every month for the next 6 months and keep the balance at or below today's level (about 5,500,000 KRW); you can then be eligible to have the line restored at the review in 6 months."
       },
       {
         "group": "standard_cut",
         "kind": "6m",
         "action": "suspend",
         "reasons_ko": "최근 3개월 중 3개월 연체; 가장 긴 연체 60~89일",
-        "message_ko": "앞으로 6개월 동안 매달 대출 상환금과 통신비·공과금을 제때 내고, 한도 사용 잔액을 지금 수준(약 773만 원, 한도의 77%) 이하로 유지하시면, 6개월 뒤 재평가에서 한도 회복 대상이 될 수 있습니다.",
+        "message_ko": "앞으로 6개월 동안 매달 대출 상환금과 통신비·공과금을 제때 내고, 한도 사용 잔액을 지금 수준(약 773만 원) 이하로 유지하시면, 6개월 뒤 재평가에서 한도 회복 대상이 될 수 있습니다.",
         "reasons_en": "late in 3 of the last 3 months; longest delay 60-89 days",
-        "message_en": "pay your loan, telecom and utility bills on time every month for the next 6 months and keep the balance at or below today's level (about 7,730,000 KRW, 77% of the line); you can then be eligible to have the line restored at the review in 6 months."
+        "message_en": "pay your loan, telecom and utility bills on time every month for the next 6 months and keep the balance at or below today's level (about 7,730,000 KRW); you can then be eligible to have the line restored at the review in 6 months."
       },
       {
         "group": "standard_cut",
         "kind": "6m",
         "action": "decrease",
         "reasons_ko": "최근 3개월 중 3개월 연체; 가장 긴 연체 30~59일",
-        "message_ko": "앞으로 6개월 동안 매달 대출 상환금과 통신비·공과금을 제때 내고, 한도 사용 잔액을 지금 수준(약 514만 원, 한도의 51%) 이하로 유지하시면, 6개월 뒤 재평가에서 한도 회복 대상이 될 수 있습니다.",
+        "message_ko": "앞으로 6개월 동안 매달 대출 상환금과 통신비·공과금을 제때 내고, 한도 사용 잔액을 지금 수준(약 514만 원) 이하로 유지하시면, 6개월 뒤 재평가에서 한도 회복 대상이 될 수 있습니다.",
         "reasons_en": "late in 3 of the last 3 months; longest delay 30-59 days",
-        "message_en": "pay your loan, telecom and utility bills on time every month for the next 6 months and keep the balance at or below today's level (about 5,140,000 KRW, 51% of the line); you can then be eligible to have the line restored at the review in 6 months."
+        "message_en": "pay your loan, telecom and utility bills on time every month for the next 6 months and keep the balance at or below today's level (about 5,140,000 KRW); you can then be eligible to have the line restored at the review in 6 months."
       }
     ]
   },
@@ -1592,6 +1592,121 @@
           }
         }
       }
+    }
+  },
+  "guidance_fairness": {
+    "description": "path reachable within 6 months, small-line accounts",
+    "gender": {
+      "groups": {
+        "female": {
+          "n": 839,
+          "default_rate": 0.0608,
+          "approval_rate": 0.9511,
+          "approval_ci95": [
+            0.9365,
+            0.9657
+          ],
+          "tpr_approval_if_repaid": 0.9556,
+          "fpr_approval_if_defaulted": 0.8824
+        },
+        "male": {
+          "n": 892,
+          "default_rate": 0.0998,
+          "approval_rate": 0.9473,
+          "approval_ci95": [
+            0.9326,
+            0.962
+          ],
+          "tpr_approval_if_repaid": 0.9502,
+          "fpr_approval_if_defaulted": 0.9213
+        }
+      },
+      "di_ratio_min_over_max": 0.996,
+      "eo_tpr_diff": 0.0054,
+      "eo_fpr_diff": 0.039,
+      "eo_gap": 0.039,
+      "di_pass": true,
+      "eo_pass": true,
+      "warnings": []
+    },
+    "age_band": {
+      "groups": {
+        "20-34": {
+          "n": 260,
+          "default_rate": 0.1346,
+          "approval_rate": 0.9654,
+          "approval_ci95": [
+            0.9432,
+            0.9876
+          ],
+          "tpr_approval_if_repaid": 0.9644,
+          "fpr_approval_if_defaulted": 0.9714
+        },
+        "35-54": {
+          "n": 761,
+          "default_rate": 0.1025,
+          "approval_rate": 0.9501,
+          "approval_ci95": [
+            0.9346,
+            0.9655
+          ],
+          "tpr_approval_if_repaid": 0.9561,
+          "fpr_approval_if_defaulted": 0.8974
+        },
+        "55+": {
+          "n": 710,
+          "default_rate": 0.038,
+          "approval_rate": 0.9423,
+          "approval_ci95": [
+            0.9251,
+            0.9594
+          ],
+          "tpr_approval_if_repaid": 0.9458,
+          "fpr_approval_if_defaulted": 0.8519
+        }
+      },
+      "di_ratio_min_over_max": 0.976,
+      "eo_tpr_diff": 0.0186,
+      "eo_fpr_diff": 0.1196,
+      "eo_gap": 0.1196,
+      "di_pass": true,
+      "eo_pass": false,
+      "warnings": [
+        "age_band: Equalized Odds FPR gap 0.120 exceeds 0.1"
+      ]
+    },
+    "thin_filer": {
+      "groups": {
+        "general": {
+          "n": 1580,
+          "default_rate": 0.0797,
+          "approval_rate": 0.9519,
+          "approval_ci95": [
+            0.9413,
+            0.9624
+          ],
+          "tpr_approval_if_repaid": 0.9553,
+          "fpr_approval_if_defaulted": 0.9127
+        },
+        "thin": {
+          "n": 151,
+          "default_rate": 0.0927,
+          "approval_rate": 0.9205,
+          "approval_ci95": [
+            0.8774,
+            0.9637
+          ],
+          "tpr_approval_if_repaid": 0.927,
+          "fpr_approval_if_defaulted": 0.8571
+        }
+      },
+      "di_ratio_min_over_max": 0.967,
+      "eo_tpr_diff": 0.0283,
+      "eo_fpr_diff": 0.0556,
+      "eo_gap": 0.0556,
+      "di_pass": true,
+      "eo_pass": true,
+      "warnings": []
     }
   },
   "fairness_noise_baseline": {

@@ -43,6 +43,20 @@ def action_fairness(action: np.ndarray, y: np.ndarray, small: np.ndarray, groups
     return out
 
 
+def guidance_fairness(gd: pd.DataFrame, y: np.ndarray, groups: dict[str, pd.Series], first_horizon: int,
+                      fairness_cfg: dict) -> dict:
+    """Whether the guidance treats groups alike: the favorable outcome is a path reachable within the first
+    horizon, over the small-line accounts (the cut standard lines all reach it). Group sizes here are large
+    for non-defaulters, so DI and TPR are the informative parts; FPR rests on few defaulters."""
+    small = gd["tier"].eq("small").to_numpy()
+    fav = (gd["horizon_months"] == first_horizon).to_numpy()[small].astype(int)
+    out = {"description": f"path reachable within {first_horizon} months, small-line accounts"}
+    for attr, g in groups.items():
+        gm = pd.Series(np.asarray(g)[small]).reset_index(drop=True)
+        out[attr] = fairness_report(fav, np.asarray(y)[small], gm, fairness_cfg, attr)
+    return out
+
+
 def fairness_over_seeds(actions_for_seed, seeds: list[int], y: np.ndarray, small: np.ndarray,
                         groups: dict[str, pd.Series], fairness_cfg: dict) -> dict:
     """action_fairness repeated over simulation seeds (behavior and B-score folds change; customers,

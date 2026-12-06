@@ -176,15 +176,17 @@ def message(goal: str, horizon: int | None, horizons: list[int], required: float
                 "and using less of the line builds a record that can improve later reviews.")
     pre_ko = f"{horizons[0]}개월 안에는 어렵지만, " if horizon != horizons[0] else ""
     pre_en = f"Not within {horizons[0]} months, but: " if horizon != horizons[0] else ""
+    # Amounts only: utilization is measured against the line granted at approval, while the line itself
+    # may have been cut or stepped up at month 12, so a share "of the line" would mislead.
     def krw(share: float) -> str:        # line is in KRW 10,000
         return f"{round(share * line) * 10_000:,} KRW"
 
     if current <= required:
-        use_ko = f"한도 사용 잔액을 지금 수준(약 {round(current * line)}만 원, 한도의 {current:.0%}) 이하로"
-        use_en = f"keep the balance at or below today's level (about {krw(current)}, {current:.0%} of the line)"
+        use_ko = f"한도 사용 잔액을 지금 수준(약 {round(current * line)}만 원) 이하로"
+        use_en = f"keep the balance at or below today's level (about {krw(current)})"
     else:
-        use_ko = f"한도 사용 잔액을 {round(required * line)}만 원(한도의 {required:.0%}) 이하로"
-        use_en = f"keep the balance at or below {krw(required)} ({required:.0%} of the line)"
+        use_ko = f"한도 사용 잔액을 {round(required * line)}만 원 이하로"
+        use_en = f"keep the balance at or below {krw(required)}"
     return (f"{pre_ko}앞으로 {horizon}개월 동안 매달 {pay_ko} 제때 내고, {use_ko} 유지하시면, "
             f"{horizon}개월 뒤 재평가에서 {goal_ko}이 될 수 있습니다.",
             f"{pre_en}pay {pay_en} on time every month for the next {horizon} months and {use_en}; "

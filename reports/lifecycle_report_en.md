@@ -149,7 +149,7 @@ Before the alternative-data inputs the same rule gave 5. Overlapping inputs make
 
 ### 7.3 Results
 
-| Group | Accounts | 6 months | 12 months | Not reachable | Required balance (median) | 6 months without paying bills on time |
+| Group | Accounts | 6 months | 12 months | Not reachable | Required balance (median; share of the line granted at approval) | 6 months without paying bills on time |
 |---|---|---|---|---|---|---|
 | Small band | 1,731 | 94.9% | 5.0% | 0.1% | 700,000 KRW (35%) | 77.4% |
 | of which thin-filers | 151 | 92.1% | 7.3% | 0.7% | 700,000 KRW (35%) | 75.5% |
@@ -157,18 +157,19 @@ Before the alternative-data inputs the same rule gave 5. Overlapping inputs make
 | of which suspended | 118 | 91.5% | 8.5% | 0% | 700,000 KRW (35%) | 42.4% |
 | Cut standard lines | 160 | 100% | 0% | 0% | 8,500,000 KRW (85%) | 96.9% |
 
-- Paying telecom and utility bills on time makes a large difference in the small band, above all for kept and suspended accounts. It is a real action thin-filers can take.
+- Within the model, paying telecom and utility bills on time changes reachability a lot in the small band, above all for kept and suspended accounts. The size is not used as evidence (section 11). The last column, reachability without that action, is the conservative reading.
 - Most cut standard lines recover with on-time payment alone, because recent late months leave the "last 3 months" input within 6 months.
 - 52.6% of small-band customers only need to keep today's line use; 47.3% need to lower the balance.
+- Customer messages give amounts only. Line use is measured against the line granted at approval, and some lines changed at month 12 (decrease, suspend, step-up), so a share "of the line" would not match today's line.
 
 **Examples** (customer messages never mention the score or the model; shown in English, the Korean text is in `lifecycle_guidance.csv`)
 
 - Reasons: telecom bill missed in 4 of 12 months; average line use 57% over 12 months.
-  Message: pay your loan, telecom and utility bills on time every month for the next 6 months and keep the balance at or below 500,000 KRW (25% of the line); you can then be eligible for a higher line at the review in 6 months.
+  Message: pay your loan, telecom and utility bills on time every month for the next 6 months and keep the balance at or below 500,000 KRW; you can then be eligible for a higher line at the review in 6 months.
 - Reasons: utility bill missed in 5 of 12 months; telecom bill missed in 3 of 12 months.
-  Message: Not within 6 months, but: pay your loan, telecom and utility bills on time every month for the next 12 months and keep the balance at or below today's level (about 90,000 KRW, 4% of the line); you can then be eligible for a higher line at the review in 12 months.
+  Message: Not within 6 months, but: pay your loan, telecom and utility bills on time every month for the next 12 months and keep the balance at or below today's level (about 90,000 KRW); you can then be eligible for a higher line at the review in 12 months.
 - Reasons: late in 3 of the last 3 months; longest delay 30-59 days.
-  Message: pay your loan, telecom and utility bills on time every month for the next 6 months and keep the balance at or below 600,000 KRW (30% of the line); you can then be eligible to have the line restored at the review in 6 months.
+  Message: pay your loan, telecom and utility bills on time every month for the next 6 months and keep the balance at or below 600,000 KRW; you can then be eligible to have the line restored at the review in 6 months.
 
 The guidance guarantees only what the model computes. There are no real records after month 18, so the outcome of customers who follow it cannot be checked.
 
@@ -190,6 +191,17 @@ The existing thresholds (`configs/config.yaml`: DI 0.8-1.25, Equalized Odds gap 
 - Real gaps are close to the noise baseline, and the worst group changes from seed to seed (step-up by age: 20-34 nine times, 55+ eight times, 35-54 three times). Gender is simulated independently of default, so the model has no path to treat genders differently.
 - **Decision:** the gaps are explained by sample size, so they were not mitigated. Separate thresholds per group would also use a protected attribute directly in the decision. Fairness cannot be claimed either: with 27-165 defaulters per group there is not enough power to judge EO at 0.10. A real lender should recheck once more defaults accumulate.
 - The A-score brought the age-band EO gap from 0.121 (v1.0) to 0.025 (v2.0). This check makes sure the post-approval step does not undo it.
+
+**Fairness of the guidance.** In the small band, the favorable outcome is getting a path reachable within 6 months, checked against the same thresholds (default seed).
+
+| Attribute | Reachable within 6 months, by group | DI | TPR gap | FPR gap |
+|---|---|---|---|---|
+| Gender | women 95.1%, men 94.7% | 0.996 | 0.005 | 0.039 |
+| Age band | 20-34 96.5%, 35-54 95.0%, 55+ 94.2% | 0.976 | 0.019 | 0.120 |
+| Thin-filer | thin-filers 92.1%, others 95.2% | 0.967 | 0.028 | 0.056 |
+
+- DI passes everywhere and the gaps among non-defaulters (TPR) are 0.03 or less. The age-band FPR gap (0.120) compares groups of 27-78 defaulters, the same sample problem as above.
+- Thin-filers reach a path 3.1 points less often. That is within the threshold, but since the feature exists for thin-filers, it is a figure to watch in operation.
 
 ## 9. ANOVA (repeated K-fold AUCs, 5 x 5)
 
@@ -227,8 +239,10 @@ The conclusion holds across models: the A-score barely ranks the grey zone and b
 - **Post-approval records are simulated.** Their structure follows real Taiwan data, but they are not GMSC customers' records. The size of the B-score gain comes from the calibration; the real evidence is Taiwan's +0.192.
 - **Taiwan is a different population:** 2005 Taiwanese card clients (22% default), next-month label, and no alternative data, so the monthly structure of the alternative variables is assumed (with no new default information, to limit the risk).
 - **Amounts are assumptions:** lines, rates, LGD and CCF. Profit and loss amounts are illustrations.
-- **The margin was chosen and reported on the same test set.** The A-score's 495 was set the same way, but choosing on validation data would be stricter.
+- **The margin was chosen and reported on the same test set.** The A-score's 495 was set the same way. Validation data cannot replace it, because the shipped model was trained on it and its A-scores there are overfit; splitting the test set into a selection half and a reporting half would be stricter.
 - **The guidance cannot be validated:** there are no records after month 18.
+- **The guidance means "the score rises", not "the risk falls".** This matters most for paying bills on time. Missed telecom months have the largest behavior coefficient (0.23), above the loan delinquency inputs, yet the three alternative inputs add only +0.008 to the small-band AUC (0.727 to 0.735). Monthly missed bills re-measure the payment habit at approval, which makes the coefficient large, and in this project that habit is simulated from the default label. So "paying bills on time changes reachability a lot" (77.4% to 94.9% within 6 months) is a property of the simulated data and the model, not evidence of a real effect. The existing DiCE paths also treat telecom and utility payment rates as actionable, so the action stays in the guidance, and section 7.3 shows reachability without it.
+- **The 12-month path's review window overlaps the label period.** The month-24 review looks at months 13-24, the period in which default is assumed to happen. Applying a B-score trained on months 1-12 to later windows also assumes that customer behavior keeps the same structure.
 - **Fairness checks lack power** (section 8).
 - **Overlapping inputs:** `util_mean` and `util_last3`, and the three alternative inputs, share information. The B-score in use has correct signs, but some refits flipped small coefficients.
 
@@ -236,9 +250,10 @@ The conclusion holds across models: the A-score barely ranks the grey zone and b
 
 1. **Gradual reduction of line use:** paths now assume the target use from the next month; a monthly limit on the reduction would be more realistic.
 2. **Real data:** Korean credit data (Korea Credit Information Services CreDB, by application) for post-approval records; the Korea Federation of Banks' loan rates by credit score band for the rate assumptions.
-3. **Validation:** choose the margin on validation data; reduce overlapping inputs.
-4. **Fairness of the guidance:** only the month-12 actions were checked, not whether reachability differs by group (thin-filers 92.1% within 6 months vs 94.9% for the whole small band).
-5. **API and dashboard:** show the review result, reasons and guidance (윤제진's area).
+3. **Validation:** split the test set so the margin is chosen on one half and reported on the other; reduce overlapping inputs.
+4. **Loan-only paths:** since the bill-payment effect has weak support (section 11), paths built only from loan payments and line use could be the default, with on-time bills as an extra.
+5. **Spending consistency as an action:** it is actionable, but paths now only assume it stays at its recent level.
+6. **API and dashboard:** show the review result, reasons and guidance (윤제진's area).
 
 ## Reproduce
 

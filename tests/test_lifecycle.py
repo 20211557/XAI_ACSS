@@ -225,7 +225,8 @@ def test_guidance_messages():
     lower = message("increase", hs[0], hs, 0.4, 0.6, line, True)[0]
     later = message("restore", hs[1], hs, 0.4, 0.6, line, True)[0]
     no = message("restore", None, hs, np.nan, 0.6, line, True)[0]
-    assert f"약 {round(0.3 * line)}만 원" in on_track and f"{round(0.4 * line)}만 원(한도의 40%)" in lower
+    assert f"약 {round(0.3 * line)}만 원" in on_track and f"{round(0.4 * line)}만 원 이하" in lower
+    assert "한도의" not in on_track + lower, "no share of a line that may have changed at month 12"
     assert later.startswith(f"{hs[0]}개월 안에는 어렵지만") and f"{hs[1]}개월 뒤 재평가" in later
     assert "어렵습니다" in no and "통신비·공과금" in on_track
     assert "지금처럼" not in on_track, "the customer may have been late recently"
@@ -275,6 +276,18 @@ def test_noise_baseline_keeps_group_sizes():
     g = groups["gender"].to_numpy()
     assert s["defaulters_per_group"] == {k: int(((g == k) & (y == 1)).sum()) for k in ("female", "male")}
     assert 0 <= s["eo_gap_mean"] <= s["eo_gap_p95"] <= 1 and 0 <= s["share_above_limit"] <= 1
+
+
+def test_guidance_fairness_uses_small_lines_and_first_horizon():
+    from src.config import load_config as load_project_config
+    from src.lifecycle.checks import guidance_fairness
+    gd = pd.DataFrame({"tier": ["small"] * 4 + ["standard"],
+                       "horizon_months": [6, 12, 6, None, 6]})
+    y = np.array([0, 0, 1, 1, 0])
+    groups = {"gender": pd.Series(["female", "female", "male", "male", "male"])}
+    out = guidance_fairness(gd, y, groups, 6, load_project_config()["fairness"])
+    rates = {g: v["approval_rate"] for g, v in out["gender"]["groups"].items()}
+    assert rates == {"female": 0.5, "male": 0.5}, "standard lines left out, 12-month paths not favorable"
 
 
 def test_defaulters_behave_worse():
