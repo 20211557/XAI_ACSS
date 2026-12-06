@@ -535,3 +535,225 @@ class RecourseSummaryResponse(BaseModel):
     source: str
     is_dummy: bool
     note: str
+
+
+# ---------------------------------------------------------------------------
+# 승인 후 관리 (B-score): GET /lifecycle/summary (reports/lifecycle/stage*_summary.json)
+# ---------------------------------------------------------------------------
+class LifecycleTier(BaseModel):
+    tier: Literal["standard", "small", "declined"]
+    label: str
+    rows: int
+    share: float = Field(..., description="test 세트 신청자 중 비율")
+    thin_rows: int = Field(..., description="그중 씬파일러 수")
+    default_rate: float = Field(..., description="실제 부도율 (GMSC 라벨)")
+
+
+class LifecycleScenario(BaseModel):
+    scenario: str = Field(..., description="spec: 명세 규칙 유지 (475점 승인) / extended: 비교용")
+    label: str
+    standard_min_score: int = Field(..., description="일반 한도 최저 A-score")
+    small_min_score: int = Field(..., description="소액 한도 최저 A-score (이 점수 미만은 거절)")
+    tiers: list[LifecycleTier]
+    approval_rate: float
+    approval_rate_thin: float
+    approval_rate_not_thin: float
+
+
+class BreakEvenAssumption(BaseModel):
+    lgd: float = Field(..., description="부도 시 손실률")
+    utilization: float = Field(..., description="한도 사용률")
+    rate: float = Field(..., description="손익분기 연 금리")
+
+
+class BreakEvenBand(BaseModel):
+    band: str
+    label: str
+    score_min: int
+    score_max: int
+    accounts: int
+    default_rate: float = Field(..., description="구간의 실제 부도율 (GMSC 라벨)")
+    rate_min: float = Field(..., description="가정별 손익분기 금리 중 최소")
+    rate_max: float = Field(..., description="가정별 손익분기 금리 중 최대")
+    assumptions: int
+    assumptions_within_cap: int = Field(..., description="법정 최고금리 이내인 가정 수")
+    grid: list[BreakEvenAssumption]
+
+
+class SmallTierAuc(BaseModel):
+    scenario: str
+    label: str
+    score_min: int
+    score_max: int
+    accounts: int
+    defaults: int
+    ascore_auc: float = Field(..., description="승인 당시 점수 (A-score) 로 이 구간을 구분하는 AUC")
+    bscore_auc: float = Field(..., description="12개월 이용 기록을 더한 B-score AUC")
+
+
+class BscoreInput(BaseModel):
+    feature: str
+    label: str
+    coefficient: float = Field(
+        ..., description="표준화 계수 (클수록 위험을 많이 올림, 모두 0 이상)"
+    )
+
+
+class LifecycleBscore(BaseModel):
+    population_scenario: str = Field(
+        ..., description="B-score 학습 대상 (승인자가 더 많은 시나리오)"
+    )
+    accounts: int
+    defaults: int
+    approved_ascore_auc: float
+    approved_behavior_only_auc: float
+    approved_bscore_auc: float
+    small_tier: list[SmallTierAuc]
+    inputs: list[BscoreInput]
+    observation_months: int = Field(..., description="B-score 가 보는 승인 후 기간 (개월)")
+
+
+class LifecycleAction(BaseModel):
+    action: Literal["increase", "keep", "decrease", "suspend"]
+    label: str
+    accounts: int = Field(..., description="12개월 차에 이 조치를 받은 승인 계좌 수")
+    default_rate: float | None = Field(None, description="그 계좌의 이후 부도율")
+    small_accounts: int = Field(..., description="그중 소액 한도 계좌")
+    small_default_rate: float | None = None
+    small_thin_accounts: int = Field(..., description="그중 소액 한도 씬파일러")
+    small_thin_default_rate: float | None = None
+
+
+class LifecycleActionRule(BaseModel):
+    grade: str = Field(..., description="12개월 차 B-score 등급")
+    min_score: int = Field(..., description="등급 최저 점수 (configs/scoring.yaml)")
+    action: Literal["increase", "keep", "decrease", "suspend"]
+    label: str
+    multiplier: float | None = Field(
+        None, description="새 한도 = 기존 한도 x multiplier (증액은 소액 한도만 step_up 한도로)"
+    )
+
+
+class GuidanceRow(BaseModel):
+    group: str
+    group_label: str
+    subgroup: str
+    subgroup_label: str
+    accounts: int
+    within_6m: float = Field(..., description="6개월 안에 도달하는 경로를 받은 비율")
+    within_12m: float = Field(..., description="6개월은 어렵고 12개월 안에 도달하는 비율")
+    not_achievable: float = Field(..., description="12개월 안에 도달하기 어려운 비율")
+    within_6m_without_bill_payments: float = Field(
+        ..., description="통신비·공과금 정시 납부 없이도 6개월 안에 도달하는 비율 (보수적 기준)"
+    )
+    on_track: float = Field(..., description="지금 사용 수준을 유지하면 되는 비율")
+    needs_lower_use: float = Field(..., description="사용 잔액을 줄여야 하는 비율")
+    median_required_util: float = Field(..., description="필요 사용률 중앙값 (승인 당시 한도 대비)")
+    median_required_amount: float = Field(..., description="필요 사용 잔액 중앙값 (만 원)")
+    keep_rate_mean: float = Field(
+        ..., description="재학습 B-score 에서도 목표 이상이 유지되는 평균 비율"
+    )
+
+
+class FairnessGroupRate(BaseModel):
+    group: str
+    label: str
+    n: int
+    rate: float = Field(..., description="유리한 결과 (예: 6개월 내 도달) 를 받은 비율")
+    default_rate: float
+
+
+class GuidanceFairness(BaseModel):
+    attribute_label: str
+    groups: list[FairnessGroupRate]
+    di_ratio: float
+    tpr_diff: float
+    fpr_diff: float
+    di_pass: bool
+    eo_pass: bool
+
+
+class GuidanceExample(BaseModel):
+    group: str
+    kind: str = Field(..., description="6m / 12m / not_achievable")
+    action: str
+    reasons_ko: str
+    message_ko: str
+    reasons_en: str
+    message_en: str
+
+
+class LifecycleGuidance(BaseModel):
+    scenario: str
+    horizons_months: list[int]
+    target_scores: dict[str, int] = Field(
+        ..., description="increase: 증액 기준 점수, restore: 회복 기준 점수"
+    )
+    margin: int = Field(..., description="목표 점수에 더한 여유 점수")
+    min_keep_rate: float
+    rows: list[GuidanceRow]
+    fairness: dict[str, GuidanceFairness] = Field(
+        ..., description="기본 시드에서 6개월 내 도달 비율의 집단별 비교 (소액 한도 고객)"
+    )
+    examples: list[GuidanceExample]
+
+
+class SeedFairnessRow(BaseModel):
+    outcome: str
+    outcome_label: str
+    attribute: str
+    attribute_label: str
+    defaulters_per_group: dict[str, int]
+    default_seed_eo_gap: float = Field(..., description="기본 시드 하나의 EO 차이")
+    eo_gap_mean: float
+    eo_gap_min: float
+    eo_gap_max: float
+    eo_fail_share: float = Field(..., description="시드 중 EO 기준을 넘은 비율")
+    tpr_diff_mean: float
+    fpr_diff_mean: float
+    di_mean: float
+    di_min: float
+    di_fail_share: float
+    worst_fpr_group_counts: dict[str, int] = Field(..., description="가장 불리했던 집단별 시드 수")
+    baseline_eo_gap_mean: float = Field(..., description="집단 표시를 무작위로 섞었을 때 EO 평균")
+    baseline_eo_gap_p95: float
+    baseline_share_above_limit: float = Field(..., description="무작위 기준선에서 기준을 넘은 비율")
+
+
+class LifecycleFairness(BaseModel):
+    seeds: int
+    baseline_runs: int
+    di_ratio_bounds: list[float]
+    equalized_odds_max_diff: float
+    rows: list[SeedFairnessRow]
+
+
+class LifecycleSummaryResponse(BaseModel):
+    model_config = ConfigDict(protected_namespaces=())
+
+    model_version: str = Field(
+        ..., examples=["xgboost_v2.0"], description="요약을 계산한 A-score 모델"
+    )
+    stage_model_versions: dict[str, str]
+    model_match: bool | None = Field(
+        None,
+        description="세 요약 파일의 모델이 최근 학습 결과 (final_summary.json) 와 같은지 "
+        "(아니면 python -m src.lifecycle 을 다시 실행). final_summary.json 이 없으면 None",
+    )
+    population: str
+    rows: int
+    default_rate: float
+    main_scenario: str = Field(..., description="본문 기준 시나리오 (개선 안내, 공정성)")
+    limits: dict[str, float] = Field(..., description="한도 (만 원): standard, small, step_up")
+    annual_rates: dict[str, float] = Field(..., description="연 금리 가정 (configs/lifecycle.yaml)")
+    rate_cap: float = Field(..., description="법정 최고금리 (configs/lifecycle.yaml)")
+    scenarios: list[LifecycleScenario]
+    break_even: list[BreakEvenBand]
+    bscore: LifecycleBscore
+    action_rules: list[LifecycleActionRule] = Field(..., description="등급별 조치 규칙")
+    actions: dict[str, list[LifecycleAction]] = Field(..., description="시나리오별 12개월 차 조치")
+    guidance: LifecycleGuidance
+    fairness: LifecycleFairness
+    source: str
+    is_dummy: bool
+    note: str

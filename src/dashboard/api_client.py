@@ -88,3 +88,7 @@ class ApiClient:
 
     def recourse_summary(self) -> dict:
         return self._get("/recourse/summary")
+
+    def lifecycle_summary(self) -> dict:
+        """승인 후 관리 (소액 한도, B-score 재평가, 개선 안내) 요약, 미리 계산한 값."""
+        return self._get("/lifecycle/summary")

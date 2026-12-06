@@ -4,11 +4,12 @@
   /health, /predict, /explain, /fairness, /fairness/mitigation, /metrics, /anova
 대시보드용 추가: /features (입력 폼 정보), /explain/global (전역 SHAP),
                /explain/global/summary-plot (SHAP Summary Plot 이미지),
-               /recourse (DiCE 승인 경로), /recourse/summary (기간별 경로 커버리지)
+               /recourse (DiCE 승인 경로), /recourse/summary (기간별 경로 커버리지),
+               /lifecycle/summary (승인 후 관리: 소액 한도, B-score, 개선 안내)
 
 실제 값: 배포 모델(/predict, /explain, /recourse),
         reports/ 산출물(/metrics, /fairness, /fairness/mitigation, /anova, /explain/global,
-        /recourse/summary).
+        /recourse/summary, /lifecycle/summary).
 더미 값: reports/test_curves.json 이 없거나 배포 모델과 다를 때의 ROC/PR 곡선만 예시 값으로
         그리고 is_dummy 로 표시한다 (src/api/dummy.py).
 """
@@ -24,6 +25,7 @@ from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import FileResponse
 
 from src.api import dummy, reports
+from src.api import lifecycle as lifecycle_service
 from src.api import recourse as recourse_service
 from src.api.schemas import (
     AnovaResponse,
@@ -33,6 +35,7 @@ from src.api.schemas import (
     FeaturesResponse,
     GlobalShapResponse,
     HealthResponse,
+    LifecycleSummaryResponse,
     MetricsResponse,
     MitigationResponse,
     PredictResponse,
@@ -359,6 +362,39 @@ def recourse_summary() -> RecourseSummaryResponse:
     return RecourseSummaryResponse(
         **body, source=reports.source_of("recourse_summary"), is_dummy=False, note=note
     )
+
+
+@app.get(
+    "/lifecycle/summary",
+    response_model=LifecycleSummaryResponse,
+    tags=["lifecycle"],
+    summary="승인 후 관리 (B-score): 소액 한도, 손익분기 금리, 12개월 차 조치, 개선 안내, "
+    "공정성 (시드 20개), 미리 계산",
+)
+def lifecycle_summary() -> LifecycleSummaryResponse:
+    try:
+        body = lifecycle_service.summary()
+    except FileNotFoundError as exc:
+        missing = ", ".join(reports.source_of(k) for k in lifecycle_service.STAGE_KEYS)
+        raise HTTPException(
+            status_code=404,
+            detail=f"승인 후 관리 요약 파일이 없습니다 ({missing}). "
+            "python -m src.lifecycle 로 생성",
+        ) from exc
+    note = (
+        f"test 세트 {body['rows']:,}명, A-score = 배포 모델 {body['model_version']} "
+        "(python -m src.lifecycle). 승인 후 12개월 이용 기록과 대안 변수는 실제 카드 데이터 "
+        "(UCI Taiwan) 구조에 맞춘 시뮬레이션이고, 한도, 금리, 회수율은 설명을 위한 가정값이다. "
+        "구간별 부도율과 손익분기 금리는 실제 GMSC 라벨로 계산했다 "
+        "(reports/lifecycle_report_ko.md)."
+    )
+    if body["model_match"] is False:
+        note += (
+            " 요약을 계산한 모델이 최근 학습 결과와 다릅니다. "
+            "python -m src.lifecycle 을 다시 실행해야 합니다."
+        )
+    sources = ", ".join(reports.source_of(k) for k in lifecycle_service.STAGE_KEYS)
+    return LifecycleSummaryResponse(**body, source=sources, is_dummy=False, note=note)
 
 
 @app.get(

@@ -158,6 +158,7 @@ docker compose --profile dev run --rm dev python -m src.models.curves   # 몇 �
 사유·개선 안내, 공정성(시드 20개 분포), ANOVA 를 한 번에 계산한다 → `reports/lifecycle/`.
 Taiwan 기준 통계는 시뮬레이터 보정 근거로, `data/raw/taiwan/UCI_Credit_Card.csv` 가 필요하다.
 배포 모델을 바꾸면 다시 실행한다. [reports/lifecycle_report_ko.md](reports/lifecycle_report_ko.md) 참고.
+요약 결과는 API (`GET /lifecycle/summary`) 와 대시보드 **승인 후 관리** 탭에서 볼 수 있다.
 
 ```bash
 docker compose --profile dev run --rm dev python -m src.lifecycle          # 약 2분
@@ -247,6 +248,7 @@ Swagger UI: http://localhost:8000/docs (요청 예시 포함). 응답의 `is_dum
 | `/features` | GET | 입력 변수 설명·범위·기본값 (대시보드 입력 폼용) | 실제 |
 | `/recourse` | POST | DiCE 승인 경로: 거절 고객이 바꿀 수 있는 변수 3개 이하를 기간(`horizon`, 6/9/12/18/24개월, 기본 18) 안에 바꿔 495점에 닿는 방법 (변수별 현재값·목표값·기간, 경로 후 점수). 경로를 이렇게 정한 이유 (`summary`) 와 항목별 이유 (`why`: 이것만 바뀔 때와 빠질 때의 점수) 를 일반인도 이해할 수 있는 말로, 경로를 따랐을 때 승인 가능성 (`approval_probability`), 경로가 없으면 막는 항목 (`blockers`). 약 0.5초 | 실제 (배포 모델 + DiCE) |
 | `/recourse/summary` | GET | 기간별 경로 커버리지 (test 세트 거절자, 씬파일러 구분, 많이 쓰인 경로), 목표 90% 충족 여부 | 실제 (`reports/recourse/summary.json`) |
+| `/lifecycle/summary` | GET | 승인 후 관리 (B-score): 한도 구간과 시나리오별 승인율, 점수 구간별 손익분기 금리, 소액 구간 AUC (A-score vs B-score), 12개월 차 조치와 이후 부도율, 개선 안내 도달률 (6·12개월, 통신비·공과금 정시 납부 없이), 안내 예시, 공정성 (시드 20개, 무작위 기준선) | 실제 요약 (`reports/lifecycle/stage1~3_summary.json`, 이용 기록은 시뮬레이션) |
 
 - 고객 입력 JSON 의 키는 학습 데이터 컬럼명이다 (예: `NumberOfTimes90DaysLate`). 값이 `null` 이면 학습 데이터 중앙값으로
   대체되며, 원시 입력에는 학습 때와 같은 정제 규칙(특수코드 96/98, 소득 결측·0, 사용률 이상치)이 적용된다 (`src/models/predictor.py`).
@@ -256,6 +258,7 @@ Swagger UI: http://localhost:8000/docs (요청 예시 포함). 응답의 `is_dum
 - `/recourse` 의 기본 기간은 18개월 (`api.recourse_default_horizon`) 이며, 대시보드는 이 기간으로 고정한다. v1.0 에서는 경로 커버리지가 목표 90% 를 처음 넘는 기간이었지만 (91.2%), v2.0 에서는 89.98% 로 목표에 조금 못 미치고 24개월이 90.5% 다 (팀 결정 필요). 시간 의존 변수 (예: 건강보험 납부 개월수) 의 설명은 행동을 권하지 않고 기간만 말한다 (`configs/actionability.yaml` 규칙).
 - `/recourse` 는 `src/explainer/recourse.py` (DiCE) 의 함수를 그대로 써서 배치 실행과 같은 규칙으로 찾는다. 같은 입력이면 같은 경로가 나온다 (시드 고정). `/recourse/summary` 의 `model_match` 가 false 면 거절자 수가 지금 배포 모델과 달라 `python -m src.explainer.recourse` 를 다시 돌려야 한다.
 - ANOVA 검증 정의(집단, 필터, 라벨)는 `configs/config.yaml` 의 `statistics.anova` 에서 바꿀 수 있다.
+- `/lifecycle/summary` 는 `python -m src.lifecycle` 이 미리 계산한 요약 파일만 읽는다 (lifecycle 코드를 실행하지 않고, MLflow 도 쓰지 않는다). 계좌별 기록 (`data/processed/lifecycle_*.csv`) 은 커밋하지 않으므로 요약 수준만 보여준다. 금리와 법정 최고금리 가정은 `configs/lifecycle.yaml` 에서 읽는다. `model_match` 가 false 면 요약을 계산한 모델이 최근 학습 결과와 달라 `python -m src.lifecycle` 을 다시 돌려야 한다. 대시보드의 **승인 후 관리** 탭이 이 엔드포인트를 쓴다.
 
 ## 모델 결과 (공식: 테스트 세트, 배포 모델 `models/xgboost_v2.0.joblib`)
 
@@ -432,7 +435,7 @@ XGBoost, 변수 21개, 불균형 처리 없음, 단조 제약 13개, **연령대
 - [x] 20. Bias Mitigation 구현 (Reweighting, Threshold Adjustment) · `src/fairness/mitigation.py`, [리포트](reports/fairness_report_ko.md)
 - [x] 21. FastAPI 서버 구현 (7개 엔드포인트) · ROC·PR 곡선은 test 세트 실제 점수 (`src/models/curves.py`)
 - [x] 22. Pydantic 스키마 정의 및 Swagger UI 설정
-- [x] 23. Streamlit 대시보드 구현 (6개 탭: 고객 심사, XAI 분석, 승인 경로, 공정성, 모델 성능, 통계 검증). 고객 심사 탭에서 거절되면 DiCE 승인 경로 (18개월 고정) 와 그 근거를 바로 보여준다 (`POST /recourse`)
+- [x] 23. Streamlit 대시보드 구현 (7개 탭: 고객 심사, XAI 분석, 승인 경로, 승인 후 관리, 공정성, 모델 성능, 통계 검증). 고객 심사 탭에서 거절되면 DiCE 승인 경로 (18개월 고정) 와 그 근거를 바로 보여준다 (`POST /recourse`). 승인 후 관리 탭은 소액 한도, B-score 재평가, 개선 안내, 공정성 점검 결과를 쉬운 말로 보여준다 (`GET /lifecycle/summary`)
 - [x] 24. API ↔ 대시보드 연동 테스트
 - [x] 25. pytest 유닛 테스트 10개 이상 작성
 - [x] 26. docker-compose.yml 작성 및 통합 테스트 (API + Dashboard + MLflow)
