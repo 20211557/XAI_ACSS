@@ -17,6 +17,7 @@
 - **XAI**: SHAP 전역·지역 해석, 거절 사유 Top 5 자연어 설명, 변수별 조치 가능성(DiCE 경로용)
 - **공정성**: 성별·연령대별 DI Ratio, Equalized Odds, Bias Mitigation
 - **통계 검증**: One-way ANOVA 2종 + Tukey HSD
+- **승인 후 관리 (B-score)**: 승인선 바로 위 회색 지대는 소액 한도로 승인하고, 12개월 이용 기록으로 재평가해 단계적 증액·유지·감액·정지를 정하며, 사유와 개선 방법을 안내한다 (이용 기록은 실제 카드 데이터 구조에 맞춘 시뮬레이션)
 - **서빙**: FastAPI(추론 API) + Streamlit(심사역 대시보드) + MLflow(실험 추적)
 
 ## 시스템 아키텍처
@@ -151,6 +152,16 @@ test 세트 ROC·PR 곡선 (배포 모델의 test 점수 → `reports/test_curve
 
 ```bash
 docker compose --profile dev run --rm dev python -m src.models.curves   # 몇 초
+```
+
+승인 후 관리 (B-score). 한도 구간과 손익분기 금리, 12개월 이용 기록 시뮬레이션, B-score 재평가와 조치,
+사유·개선 안내, 공정성(시드 20개 분포), ANOVA 를 한 번에 계산한다 → `reports/lifecycle/`.
+Taiwan 기준 통계는 시뮬레이터 보정 근거로, `data/raw/taiwan/UCI_Credit_Card.csv` 가 필요하다.
+배포 모델을 바꾸면 다시 실행한다. [reports/lifecycle_report_ko.md](reports/lifecycle_report_ko.md) 참고.
+
+```bash
+docker compose --profile dev run --rm dev python -m src.lifecycle          # 약 2분
+docker compose --profile dev run --rm dev python -m src.lifecycle.taiwan   # 몇 초 (모델 불필요)
 ```
 
 ### 3. 개발 환경 (dev 컨테이너)
@@ -295,6 +306,7 @@ XGBoost, 변수 21개, 불균형 처리 없음, 단조 제약 13개, **연령대
 | `configs/train.yaml` | 분할 (70/15/15), 교차검증 (5 × 5겹), 모델 비교 조합, 하이퍼파라미터, 선정 규칙, 모델 버전, MLflow 실험, Model Registry 이름·alias |
 | `configs/scoring.yaml` | PD → 점수(0~1000), 등급 A~E, 승인 규칙 (점수 475 이상), 경로 목표 (495) |
 | `configs/german.yaml` | German Credit 보조 모델 |
+| `configs/lifecycle.yaml` | 승인 후 관리: 한도 구간·금액, 이용 기록 시뮬레이터 (Taiwan 보정 근거 포함), B-score 입력, 등급별 조치, 손익 가정, 손익분기 금리, 개선 안내 (기간, 여유 점수), 공정성 시드 점검 |
 
 ## 디렉토리 구조
 
@@ -317,6 +329,7 @@ XGBoost, 변수 21개, 불균형 처리 없음, 단조 제약 13개, **연령대
 │   ├── explainer/           # shap_explainer (TreeExplainer), reasons (거절 사유 문장), global_shap (전역 그림), waterfall (개별 고객 그림)
 │   ├── fairness/            # DI Ratio, Equalized Odds, Bias Mitigation
 │   ├── statistics/          # anova.py (One-way ANOVA, η², Tukey HSD)
+│   ├── lifecycle/           # 승인 후 관리: 한도 구간, 이용 기록 시뮬레이터, B-score, 개선 안내, 공정성·ANOVA 점검
 │   ├── api/                 # FastAPI (main.py, schemas.py, reports.py, dummy.py)
 │   └── dashboard/           # Streamlit (app.py, api_client.py)
 ├── tests/                   # pytest 단위 테스트
@@ -344,6 +357,7 @@ XGBoost, 변수 21개, 불균형 처리 없음, 단조 제약 13개, **연령대
 | 공정성 검증과 Bias Mitigation | [reports/fairness_report_ko.md](reports/fairness_report_ko.md) |
 | XAI (SHAP 전역·지역 해석, 거절 사유) | [reports/xai_report_ko.md](reports/xai_report_ko.md) |
 | DiCE 승인 경로 (기간별 비교) | [reports/recourse_report_ko.md](reports/recourse_report_ko.md) |
+| 승인 후 관리 (B-score, 개선 안내) | [reports/lifecycle_report_ko.md](reports/lifecycle_report_ko.md) |
 | MLflow 안내 | [reports/mlflow_schema_ko.md](reports/mlflow_schema_ko.md) |
 | ANOVA 인계 | [reports/anova_handoff_ko.md](reports/anova_handoff_ko.md) |
 | ANOVA 통계 검증 결과 | [reports/anova_report_ko.md](reports/anova_report_ko.md) |

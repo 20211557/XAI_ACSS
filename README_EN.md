@@ -16,6 +16,7 @@ Team 4무원, Capstone Design II / Industry Project (CSE4187), Sogang University
 - **XAI**: global and local SHAP, top 5 rejection reasons in plain language, per-variable actionability (for DiCE recourse)
 - **Fairness**: DI ratio and equalized odds by gender and age band, bias mitigation
 - **Statistics**: two one-way ANOVAs + Tukey HSD
+- **Post-approval management (B-score)**: the grey zone just above the cutoff gets a small line; after 12 months of use a behavior score decides step-up, keep, decrease or suspend, with reasons and guidance for the customer (account behavior simulated with the structure of real card data)
 - **Serving**: FastAPI (inference API) + Streamlit (reviewer dashboard) + MLflow (experiment tracking)
 
 ## Architecture
@@ -153,6 +154,16 @@ dashboard). Rerun after retraining (`tests/test_curves.py` checks the file again
 
 ```bash
 docker compose --profile dev run --rm dev python -m src.models.curves   # a few seconds
+```
+
+Post-approval management (B-score): line tiers and break-even rates, 12 months of simulated account behavior,
+B-score review and actions, reasons and guidance, fairness over 20 seeds and ANOVA in one run → `reports/lifecycle/`.
+The Taiwan reference backs the simulator calibration and needs `data/raw/taiwan/UCI_Credit_Card.csv`.
+Rerun after changing the shipped model. See [reports/lifecycle_report_en.md](reports/lifecycle_report_en.md).
+
+```bash
+docker compose --profile dev run --rm dev python -m src.lifecycle          # about 2 minutes
+docker compose --profile dev run --rm dev python -m src.lifecycle.taiwan   # seconds (no model needed)
 ```
 
 ### 3. Development environment (dev container)
@@ -297,6 +308,7 @@ Copy `.env.example` to `.env`. Model and business settings live in `configs/*.ya
 | `configs/train.yaml` | Split (70/15/15), CV (5 × 5-fold), model grid, hyperparameters, winner rule, model version, MLflow experiments, Model Registry name and aliases |
 | `configs/scoring.yaml` | PD to score (0 to 1000), grades A to E, approval rule (score ≥ 475), recourse target (495) |
 | `configs/german.yaml` | German Credit secondary model |
+| `configs/lifecycle.yaml` | Post-approval management: line tiers and amounts, behavior simulator (with the Taiwan calibration evidence), B-score inputs, actions per grade, profit and loss assumptions, break-even rates, guidance (horizons, margin), fairness seed check |
 
 ## Directory layout
 
@@ -319,6 +331,7 @@ Copy `.env.example` to `.env`. Model and business settings live in `configs/*.ya
 │   ├── explainer/           # shap_explainer (TreeExplainer), reasons (rejection reason sentences), global_shap (global figures), waterfall (per-applicant figures)
 │   ├── fairness/            # DI ratio, equalized odds, bias mitigation
 │   ├── statistics/          # anova.py (one-way ANOVA, eta squared, Tukey HSD)
+│   ├── lifecycle/           # Post-approval management: line tiers, behavior simulator, B-score, guidance, fairness and ANOVA checks
 │   ├── api/                 # FastAPI (main.py, schemas.py, reports.py, dummy.py)
 │   └── dashboard/           # Streamlit (app.py, api_client.py)
 ├── tests/                   # pytest suite
@@ -346,6 +359,7 @@ Copy `.env.example` to `.env`. Model and business settings live in `configs/*.ya
 | Fairness check and bias mitigation | [reports/fairness_report_en.md](reports/fairness_report_en.md) |
 | XAI (global and local SHAP, rejection reasons) | [reports/xai_report_en.md](reports/xai_report_en.md) |
 | DiCE approval paths (by horizon) | [reports/recourse_report_en.md](reports/recourse_report_en.md) |
+| Post-approval management (B-score, guidance) | [reports/lifecycle_report_en.md](reports/lifecycle_report_en.md) |
 | MLflow guide | [reports/mlflow_schema_en.md](reports/mlflow_schema_en.md) |
 | ANOVA handoff | [reports/anova_handoff_en.md](reports/anova_handoff_en.md) |
 | ANOVA results | [reports/anova_report_en.md](reports/anova_report_en.md) |

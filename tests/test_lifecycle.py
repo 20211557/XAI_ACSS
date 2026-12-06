@@ -93,11 +93,37 @@ def test_break_even_rate():
     assert t["standard"]["default_rate"] == 0 and t["below_455"]["accounts"] == 0
 
 
+def _habits(n, seed=4):
+    """Application-time alternative data (the ALT_HABIT columns), like data/processed/gmsc_sim.csv."""
+    rng = np.random.default_rng(seed)
+    return pd.DataFrame({"telecom_payment_rate": rng.beta(8, 1.5, n), "utility_payment_rate": rng.beta(8, 1.5, n),
+                         "spending_consistency": 100 * rng.beta(5, 2, n)})
+
+
+def _features(y):
+    return summarize_behavior(simulate_behavior(y, CFG, habits=_habits(len(y))))
+
+
+def test_alternative_months():
+    y = _labels()
+    plain, alt = simulate_behavior(y, CFG), simulate_behavior(y, CFG, habits=_habits(len(y)))
+    pd.testing.assert_frame_equal(plain, alt[plain.columns])   # alternative months never change dpd or use
+    assert set(alt["telecom_paid"].unique()) <= {0, 1} and alt["spending_consistency"].between(0, 100).all()
+    f = summarize_behavior(alt)
+    by = f.groupby(y).mean()
+    for c in ("telecom_missed_months", "utility_missed_months", "spending_inconsistency"):
+        assert by.loc[1, c] > by.loc[0, c], c
+    # A better payment habit at approval means fewer missed bills afterwards
+    h = _habits(len(y))
+    good = h["telecom_payment_rate"].to_numpy() > h["telecom_payment_rate"].median()
+    assert f["telecom_missed_months"][good].mean() < f["telecom_missed_months"][~good].mean()
+
+
 def test_bscore_is_out_of_fold_and_beats_chance():
     from sklearn.metrics import roc_auc_score
     from src.lifecycle.bscore import bscore_inputs, out_of_fold_pd
     y = _labels()
-    f = summarize_behavior(simulate_behavior(y, CFG))
+    f = _features(y)
     a_pd = np.random.default_rng(1).uniform(0.01, 0.2, len(y))
     X = bscore_inputs(f, a_pd, CFG)
     p = out_of_fold_pd(X, y, CFG)
@@ -124,6 +150,131 @@ def test_bscore_sign_check():
     check_signs({"late_months": 0.1, "max_dpd": 0.0})
     with pytest.raises(ValueError):
         check_signs({"late_months": 0.1, "max_dpd": -0.01})
+
+
+def test_guidance_targets_and_goals():
+    from src.lifecycle.guidance import goals, target_scores
+    from src.models.scoring import load_config as load_scoring
+    bars = target_scores(CFG, load_scoring())
+    assert bars == {"increase": 530, "restore": 475}
+    tier = np.array(["small", "small", "small", "standard", "standard"])
+    action = np.array(["keep", "increase", "suspend", "decrease", "keep"])
+    assert list(goals(tier, action, CFG)) == ["increase", "keep_increase", "restore", "restore", "none"]
+
+
+def _months(n, util=0.5):
+    w = CFG["observation_months"]
+    return {"dpd": np.zeros((n, w), int), "utilization": np.full((n, w), util),
+            "telecom_paid": np.ones((n, w), int), "utility_paid": np.ones((n, w), int),
+            "spending_consistency": np.full((n, w), 70.0)}
+
+
+def _model():
+    """B-score fit on synthetic B-score inputs, then every coefficient forced > 0 (what check_signs
+    enforces on the real model), so the scaler sees realistic input ranges."""
+    from src.lifecycle.bscore import bscore_inputs, make_model
+    y = _labels(n=2000)
+    a_pd = np.random.default_rng(5).uniform(0.02, 0.1, len(y))
+    model = make_model(CFG).fit(bscore_inputs(_features(y), a_pd, CFG), y)
+    model[-1].coef_ = np.abs(model[-1].coef_) + 0.1
+    return model
+
+
+def test_what_if_window_and_monotone_utilization():
+    from src.lifecycle.guidance import what_if_scores
+    from src.models.scoring import load_config as load_scoring
+    w, (h, h2) = CFG["observation_months"], CFG["guidance"]["horizons"]
+    m = _months(3)
+    m["dpd"][0, : w - h] = 2           # late only in months that leave the 6-month window
+    m["dpd"][1, w - 1] = 1             # late in the last month, which stays in the 6-month window
+    m["telecom_paid"][2, w - 1] = 0    # one missed bill in the last month
+    model, scoring, grid = _model(), load_scoring(), [0.1, 0.5, 0.9]
+    s = what_if_scores(model, m, np.full(3, 0.05), grid, CFG, scoring, h)
+    assert (np.diff(s, axis=1) <= 0).all(), "more line use never raises the projected score"
+    assert (s[0] > s[1]).all(), "late months that left the window no longer count"
+    s2 = what_if_scores(model, m, np.full(3, 0.05), grid, CFG, scoring, h2)
+    assert (s2[1] >= s[1]).all() and (s2[0] == s2[1]).all(), "after 12 months every old month is gone"
+    unpaid = what_if_scores(model, m, np.full(3, 0.05), grid, CFG, scoring, h, bills_on_time=False)
+    assert (unpaid[2] <= s[2]).all(), "paying the bills never lowers the score"
+    assert (unpaid[:2] == s[:2]).all(), "no missed bill to repeat, no difference"
+
+
+def test_path_choice_and_keep_rate():
+    from src.lifecycle.guidance import keep_rates, required_util, what_if_scores
+    from src.models.scoring import load_config as load_scoring
+    grid = [0.1, 0.5, 0.9]
+    proj = np.array([[560, 540, 500], [520, 510, 490], [600, 560, 530]])
+    req = required_util(proj, np.array([530, 530, 530]), grid)
+    assert req[0] == 0.5 and np.isnan(req[1]) and req[2] == 0.9, "easiest utilization that reaches the bar"
+    assert CFG["guidance"]["margin"] > 0
+    # Rescoring with the model that chose the path always keeps it, at either horizon
+    model, scoring, m = _model(), load_scoring(), _months(3, util=0.4)
+    for h in CFG["guidance"]["horizons"]:
+        s = what_if_scores(model, m, np.full(3, 0.05), grid, CFG, scoring, h)
+        bar = s[:, 1]                                   # the path at u = 0.5 reaches exactly this score
+        req = required_util(s, bar, grid)
+        k = keep_rates([model, model], m, np.full(3, 0.05), req, np.full(3, h), bar, grid, CFG, scoring)
+        assert (k == 1.0).all()
+
+
+def test_guidance_messages():
+    from src.lifecycle.guidance import message
+    hs = CFG["guidance"]["horizons"]
+    line = CFG["limits"]["small"]
+    on_track = message("increase", hs[0], hs, 0.4, 0.3, line, True)[0]
+    lower = message("increase", hs[0], hs, 0.4, 0.6, line, True)[0]
+    later = message("restore", hs[1], hs, 0.4, 0.6, line, True)[0]
+    no = message("restore", None, hs, np.nan, 0.6, line, True)[0]
+    assert f"약 {round(0.3 * line)}만 원" in on_track and f"{round(0.4 * line)}만 원(한도의 40%)" in lower
+    assert later.startswith(f"{hs[0]}개월 안에는 어렵지만") and f"{hs[1]}개월 뒤 재평가" in later
+    assert "어렵습니다" in no and "통신비·공과금" in on_track
+    assert "지금처럼" not in on_track, "the customer may have been late recently"
+    for text in (on_track, lower, later, no):
+        assert "점" not in text, "customer messages never mention the score"
+    en = message("increase", hs[0], hs, 0.7, 0.3, 1000, True)[1]
+    assert "3,000,000 KRW" in en
+
+
+def test_action_fairness_shape():
+    from src.config import load_config as load_project_config
+    from src.lifecycle.checks import action_fairness
+    action = np.array(["keep", "decrease", "increase", "keep", "suspend", "keep"])
+    y = np.array([0, 1, 0, 0, 1, 0])
+    small = np.array([True, True, True, False, False, False])
+    groups = {"gender": pd.Series(["male", "female", "male", "female", "male", "female"])}
+    out = action_fairness(action, y, small, groups, load_project_config()["fairness"])
+    assert set(out) == {"not_cut", "step_up"}
+    rates = {g: v["approval_rate"] for g, v in out["not_cut"]["gender"]["groups"].items()}
+    assert rates == {"female": pytest.approx(2 / 3, abs=1e-4), "male": pytest.approx(2 / 3, abs=1e-4)}
+
+
+def test_fairness_over_seeds_summary():
+    from src.config import load_config as load_project_config
+    from src.lifecycle.checks import fairness_over_seeds
+    y = np.array([0, 1, 0, 1, 0, 1, 0, 1])
+    small = np.ones(8, bool)
+    groups = {"gender": pd.Series(["male", "male", "male", "male", "female", "female", "female", "female"])}
+    fair = np.array(["increase", "keep"] * 4)
+    skew = np.array(["increase", "increase", "increase", "increase", "keep", "keep", "keep", "keep"])
+    out = fairness_over_seeds(lambda s: fair if s == 0 else skew, [0, 1], y, small, groups,
+                              load_project_config()["fairness"])
+    s = out["summary"]["step_up"]["gender"]
+    assert s["eo_gap"]["min"] == 0 and s["eo_gap"]["max"] == 1 and s["eo_fail_share"] == 0.5
+    assert len(out["runs"]) == 2 * 2 * 1     # seeds x outcomes x attributes
+
+
+def test_noise_baseline_keeps_group_sizes():
+    from src.config import load_config as load_project_config
+    from src.lifecycle.checks import noise_baseline
+    rng = np.random.default_rng(6)
+    y = (rng.random(400) < 0.1).astype(int)
+    action = np.where(rng.random(400) < 0.4, "increase", "keep")
+    groups = {"gender": pd.Series(rng.choice(["female", "male"], 400))}
+    out = noise_baseline(action, y, np.ones(400, bool), groups, load_project_config()["fairness"], 200, 0)
+    s = out["step_up"]["gender"]
+    g = groups["gender"].to_numpy()
+    assert s["defaulters_per_group"] == {k: int(((g == k) & (y == 1)).sum()) for k in ("female", "male")}
+    assert 0 <= s["eo_gap_mean"] <= s["eo_gap_p95"] <= 1 and 0 <= s["share_above_limit"] <= 1
 
 
 def test_defaulters_behave_worse():
