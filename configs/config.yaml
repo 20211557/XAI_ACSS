@@ -165,6 +165,11 @@ api:
     test_curves: test_curves.json          # python -m src.models.curves (test 세트 ROC / PR 곡선)
     recourse_summary: recourse/summary.json  # python -m src.explainer.recourse (test 세트 거절자, 기간별)
     recourse_approval: recourse/approval_probability.json  # python -m src.models.path_robustness
+    # 승인 후 관리 (B-score), python -m src.lifecycle. GET /lifecycle/summary 가 요약만 읽는다
+    # (계좌별 기록 data/processed/lifecycle_*.csv 는 커밋하지 않아 쓰지 않는다)
+    lifecycle_stage1: lifecycle/stage1_summary.json  # 한도 구간, 손익분기 금리
+    lifecycle_stage2: lifecycle/stage2_summary.json  # B-score AUC, 12개월 차 조치
+    lifecycle_stage3: lifecycle/stage3_summary.json  # 개선 안내, 공정성 (시드 20개)
   # POST /recourse 의 기본 기간 (개월). 대시보드는 이 기간으로 고정한다. v1.0 에서 18개월은 경로 커버리지가
   # 목표 90% 를 처음 넘는 기간이었다 (91.2%). v2.0 은 18개월 89.98%, 24개월 90.5% (팀 결정 필요).
   # 고를 수 있는 기간은 explainer.recourse.horizons_months

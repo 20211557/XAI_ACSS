@@ -222,6 +222,93 @@ def test_anova_returns_both_tests_with_tukey_when_significant():
     assert t3["paired_check"]["n_pairs"] == 25
 
 
+def _lifecycle_stage(n: int) -> dict:
+    path = PROJECT_ROOT / "reports" / "lifecycle" / f"stage{n}_summary.json"
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def test_lifecycle_summary_serves_committed_reports_of_the_shipped_model():
+    """Dashboard post-approval tab: the summaries of python -m src.lifecycle, computed with the
+    shipped A-score model (xgboost_v2.0) and passed through unchanged."""
+    from src.api.schemas import LifecycleSummaryResponse
+
+    response = client.get("/lifecycle/summary")
+    assert response.status_code == 200
+    body = response.json()
+    LifecycleSummaryResponse.model_validate(body)
+    stage1, stage2, stage3 = (_lifecycle_stage(n) for n in (1, 2, 3))
+    shipped = Path(SUMMARY["model_file"]).stem
+
+    assert body["model_version"] == "xgboost_v2.0" == shipped
+    assert stage1["model"] == stage2["model"] == stage3["model"] == shipped
+    assert set(body["stage_model_versions"].values()) == {shipped}
+    assert body["model_match"] is True and body["is_dummy"] is False
+    assert body["source"].count("reports/lifecycle/stage") == 3
+    assert body["rows"] == stage1["rows"] and body["main_scenario"] == stage3["scenario"]
+
+    # limit tiers and approval rates per scenario (spec keeps the 475 approval rule)
+    spec = next(s for s in body["scenarios"] if s["scenario"] == "spec")
+    assert spec["small_min_score"] == 475
+    assert spec["approval_rate"] == stage1["scenarios"]["spec"]["tiers"]["approval_rate"]
+    assert sum(t["rows"] for t in spec["tiers"]) == stage1["rows"]
+    # break-even rates: every band, 9 assumptions each, the band below 455 never within the cap
+    assert [b["band"] for b in body["break_even"]] == list(stage1["break_even"])
+    below = next(b for b in body["break_even"] if b["band"] == "below_455")
+    assert below["assumptions"] == 9 and below["assumptions_within_cap"] == 0
+    assert below["rate_min"] > body["rate_cap"]
+    # small-line band: B-score separates it far better than the A-score
+    small = next(x for x in body["bscore"]["small_tier"] if x["scenario"] == "spec")
+    assert small["ascore_auc"] == stage2["auc"]["small_tier_by_scenario"]["spec"]["ascore"]
+    assert small["bscore_auc"] > small["ascore_auc"]
+    assert all(i["coefficient"] >= 0 for i in body["bscore"]["inputs"])
+    # month-12 actions with later default rates, and the rules behind them
+    actions = {a["action"]: a for a in body["actions"]["spec"]}
+    assert actions["suspend"]["default_rate"] > actions["keep"]["default_rate"]
+    reference = stage2["scenarios"]["spec"]["actions_all"]
+    assert actions["increase"]["accounts"] == reference["increase"]["accounts"]
+    assert {r["action"] for r in body["action_rules"]} == set(actions)
+
+
+def test_lifecycle_summary_guidance_and_seed_fairness():
+    body = client.get("/lifecycle/summary").json()
+    stage3 = _lifecycle_stage(3)
+    g = body["guidance"]
+
+    small = next(r for r in g["rows"] if r["group"] == "small_tier" and r["subgroup"] == "all")
+    reference = stage3["guidance"]["small_tier"]["all"]
+    assert small["within_6m"] == reference["achievable_at_6m_share"]
+    assert small["within_6m_without_bill_payments"] < small["within_6m"]
+    assert small["within_6m"] + small["within_12m"] + small["not_achievable"] == pytest.approx(
+        1, abs=0.002
+    )
+    assert g["examples"] and all(e["message_ko"] for e in g["examples"])
+    # fairness over 20 seeds, each next to its random (shuffled-group) baseline
+    fair = body["fairness"]
+    assert fair["seeds"] == 20
+    rows = {(r["outcome"], r["attribute"]): r for r in fair["rows"]}
+    assert set(rows) == {(o, a) for o in ("not_cut", "step_up") for a in ("gender", "age_band")}
+    step_age = rows["step_up", "age_band"]
+    seeds = stage3["fairness_over_seeds"]["summary"]["step_up"]["age_band"]
+    assert step_age["eo_gap_mean"] == seeds["eo_gap"]["mean"]
+    assert 0 < step_age["baseline_eo_gap_mean"] <= step_age["baseline_eo_gap_p95"]
+
+
+def test_lifecycle_summary_is_404_without_the_reports(monkeypatch):
+    from src.api import main
+
+    def missing(key):
+        if key.startswith("lifecycle_"):
+            raise FileNotFoundError(key)
+        return original(key)
+
+    original = main.reports.read_json
+    monkeypatch.setattr(main.reports, "read_json", missing)
+    response = client.get("/lifecycle/summary")
+
+    assert response.status_code == 404
+    assert "python -m src.lifecycle" in response.json()["detail"]
+
+
 def test_dashboard_helper_endpoints():
     shap_global = client.get("/explain/global").json()
     features = client.get("/features").json()["features"]

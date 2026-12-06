@@ -1,6 +1,7 @@
 """심사역용 Streamlit 대시보드.
 
-6개 탭: 고객 심사 (+ DiCE 승인 경로), XAI 분석, 승인 경로, 공정성, 모델 성능, 통계 검증.
+7개 탭: 고객 심사 (+ DiCE 승인 경로), XAI 분석, 승인 경로, 승인 후 관리 (소액 한도, B-score
+재평가, 개선 안내), 공정성, 모델 성능, 통계 검증.
 
 실행: streamlit run src/dashboard/app.py
 (PYTHONPATH 에 프로젝트 루트가 있어야 한다. Docker 이미지는 자동 설정)
@@ -9,6 +10,7 @@
 
 from __future__ import annotations
 
+import math
 import re
 
 import pandas as pd
@@ -544,6 +546,560 @@ def tab_recourse() -> None:
 
 
 # ---------------------------------------------------------------------------
+# 2-2. 승인 후 관리 (소액 한도, B-score 재평가, 개선 안내; 미리 계산)
+# ---------------------------------------------------------------------------
+TIER_COLORS = {"standard": RISK_DOWN, "small": "#f9a825", "declined": RISK_UP}
+LOG_TICKS = [0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1.0, 2.0]
+
+
+def manwon(value: float) -> str:
+    """금액 (만 원 단위) 표시."""
+    return f"{value:,.0f}만 원"
+
+
+def pct(value: float | None, digits: int = 1) -> str:
+    return "-" if value is None else f"{value * 100:.{digits}f}%"
+
+
+def tab_lifecycle() -> None:
+    s = fetch("lifecycle_summary")
+    lim, rates = s["limits"], s["annual_rates"]
+    main = s["main_scenario"]
+    spec = next(x for x in s["scenarios"] if x["scenario"] == main)
+    st.markdown(
+        "은행 대출은 한 번 빌려주면 조건을 바꾸기 어렵지만, 카드사는 한도를 작게 시작해 "
+        "이용 기록을 보며 늘리거나 줄입니다. 이 탭은 그 방식을 붙인 결과입니다. 승인선 바로 위 "
+        f"고객을 소액 한도로 승인하고, 승인 후 {s['bscore']['observation_months']}개월 이용 "
+        "기록으로 다시 평가해 한도를 조정하며, 이유와 개선 방법을 안내합니다."
+    )
+    st.info(
+        "승인 후 이용 기록과 대안 데이터는 실제 카드 데이터 구조에 맞춘 **시뮬레이션** 이고, 한도, "
+        "금리, 회수율은 설명을 위한 **가정값** 입니다. 점수 구간별 실제 부도율은 실제 데이터 "
+        f"(test 세트 {s['rows']:,}명) 입니다. {config['project']['disclaimer']}"
+    )
+    if s["model_match"] is False:
+        st.warning(
+            f"요약을 계산한 모델 ({s['model_version']}) 이 지금 배포 모델과 다릅니다. "
+            "python -m src.lifecycle 을 다시 실행해야 합니다."
+        )
+
+    # ① 한도 구간과 승인율 -------------------------------------------------
+    st.subheader("① 점수에 따라 한도를 나눕니다")
+    st.markdown(
+        f"- **{spec['standard_min_score']}점 이상**: 일반 한도 {manwon(lim['standard'])} "
+        f"(연 {rates['standard'] * 100:g}%)\n"
+        f"- **{spec['small_min_score']}~{spec['standard_min_score'] - 1}점**: 소액 한도 "
+        f"{manwon(lim['small'])} (연 {rates['small'] * 100:g}%). 승인선 바로 위라 위험을 가늠하기 "
+        "어려운 고객입니다.\n"
+        f"- **{spec['small_min_score']}점 미만**: 거절 (승인 경로 탭에서 승인까지 가는 방법을 "
+        "안내합니다)"
+    )
+    m1, m2, m3, m4 = st.columns(4)
+    small = next(t for t in spec["tiers"] if t["tier"] == "small")
+    m1.metric("승인율 (전체)", pct(spec["approval_rate"]), border=True)
+    m2.metric("승인율 (씬파일러)", pct(spec["approval_rate_thin"]), border=True,
+              help="금융 거래 기록이 적은 고객 (대출·신용한도 2개 이하, 부동산 담보대출 없음)")
+    m3.metric("소액 한도 고객", f"{small['rows']:,}명", border=True,
+              help=f"test 세트 신청자의 {pct(small['share'])}")
+    m4.metric("소액 한도 실제 부도율", pct(small["default_rate"]), border=True,
+              help="실제 데이터의 부도율 (2년 안에 90일 이상 연체)")
+
+    fig = go.Figure()
+    names = [f"{x['label']}<br>({x['small_min_score']}점부터 승인)" for x in s["scenarios"]]
+    for i, tier in enumerate(("standard", "small", "declined")):
+        rows = [next(t for t in x["tiers"] if t["tier"] == tier) for x in s["scenarios"]]
+        fig.add_bar(
+            name=rows[0]["label"],
+            y=names,
+            x=[t["share"] for t in rows],
+            orientation="h",
+            marker_color=TIER_COLORS[tier],
+            text=[f"{t['label']} {pct(t['share'])}" for t in rows],
+            textposition="inside",
+            insidetextanchor="middle",
+            customdata=[[t["rows"], t["default_rate"]] for t in rows],
+            hovertemplate="%{y}: %{x:.1%} (%{customdata[0]:,}명)<br>"
+            "실제 부도율 %{customdata[1]:.1%}<extra>" + rows[0]["label"] + "</extra>",
+            legendrank=i,
+        )
+    fig.update_layout(
+        title="시나리오별 신청자 구성 (test 세트)",
+        barmode="stack",
+        xaxis={"tickformat": ".0%", "range": [0, 1]},
+        yaxis={"autorange": "reversed"},
+        legend={"orientation": "h", "y": -0.2, "traceorder": "normal"},
+    )
+    chart(fig, height=260)
+    st.dataframe(
+        pd.DataFrame(
+            [
+                {
+                    "시나리오": x["label"],
+                    "소액 한도 구간": f"{x['small_min_score']}~{x['standard_min_score'] - 1}점",
+                    **{
+                        f"{t['label']} (명 / 실제 부도율)": (
+                            f"{t['rows']:,} / {pct(t['default_rate'])}"
+                        )
+                        for t in x["tiers"]
+                    },
+                    "승인율 (전체 / 씬파일러 / 그 외)": (
+                        f"{pct(x['approval_rate'])} / {pct(x['approval_rate_thin'])} / "
+                        f"{pct(x['approval_rate_not_thin'])}"
+                    ),
+                }
+                for x in s["scenarios"]
+            ]
+        ),
+        hide_index=True,
+        width="stretch",
+    )
+    st.caption(
+        "기본 시나리오는 명세의 승인 규칙 (475점 이상 승인) 을 그대로 두고, 승인 고객 중 "
+        "475~529점에게 일반 한도 대신 소액 한도를 줍니다. 확장 시나리오는 비교용으로 455점부터 "
+        "소액 한도로 승인합니다."
+    )
+
+    # ② 손익분기 금리 ------------------------------------------------------
+    st.subheader("② 금리로 감당할 수 있는 위험인가요?")
+    cap = s["rate_cap"]
+    st.markdown(
+        "**손익분기 금리** 는 돈을 갚은 고객에게 받는 이자로 부도 고객의 손실을 겨우 메우는 최소 "
+        "연 금리입니다. 점수 구간별 실제 부도율로, 회수율과 한도 사용률을 바꿔 가며 "
+        f"{s['break_even'][0]['assumptions']}가지 가정으로 계산했습니다. 자금 조달 비용과 운영비는 "
+        "빠져 있어 실제로 필요한 금리는 이보다 높습니다."
+    )
+    bands = s["break_even"]
+    labels = [
+        f"{b['label']} ({b['score_min']}점 이상)" if b["score_max"] >= 1000
+        else f"{b['label']} ({b['score_max'] + 1}점 미만)" if b["score_min"] == 0
+        else f"{b['label']} ({b['score_min']}~{b['score_max']}점)"
+        for b in bands
+    ]
+    fig = go.Figure(
+        go.Bar(
+            y=labels,
+            x=[b["rate_max"] - b["rate_min"] for b in bands],
+            base=[b["rate_min"] for b in bands],
+            orientation="h",
+            marker_color=[RISK_DOWN if b["assumptions_within_cap"] == b["assumptions"]
+                          else "#f9a825" if b["assumptions_within_cap"] else RISK_UP
+                          for b in bands],
+            text=[f"{pct(b['rate_min'])} ~ {pct(b['rate_max'])}" for b in bands],
+            textposition="outside",
+            customdata=[[b["default_rate"], b["accounts"]] for b in bands],
+            hovertemplate="%{y}<br>실제 부도율 %{customdata[0]:.1%} (%{customdata[1]:,}명)"
+            "<extra></extra>",
+        )
+    )
+    fig.add_vline(x=cap, line_dash="dash", line_color=RISK_UP)
+    # log axis: annotation x is given in log10 units
+    fig.add_annotation(x=math.log10(cap), y=1, yref="paper", yanchor="bottom", showarrow=False,
+                       text=f"법정 최고금리 {cap * 100:g}%", font={"color": RISK_UP})
+    low = min(b["rate_min"] for b in bands)
+    high = max(b["rate_max"] for b in bands)
+    fig.update_layout(
+        title="점수 구간별 손익분기 금리 (가정에 따른 범위)",
+        xaxis={
+            "type": "log",
+            "title": "연 금리 (로그 눈금)",
+            "range": [math.log10(low / 2), math.log10(high * 4)],
+            "tickvals": LOG_TICKS,
+            "ticktext": [f"{t * 100:g}%" for t in LOG_TICKS],
+        },
+        yaxis={"autorange": "reversed"},
+    )
+    chart(fig, height=300)
+    st.dataframe(
+        pd.DataFrame(
+            [
+                {
+                    "점수 구간": lb,
+                    "고객 수": f"{b['accounts']:,}",
+                    "실제 부도율": pct(b["default_rate"]),
+                    "손익분기 금리": f"{pct(b['rate_min'])} ~ {pct(b['rate_max'])}",
+                    f"{cap * 100:g}% 이내인 가정": (
+                        f"{b['assumptions_within_cap']} / {b['assumptions']}"
+                    ),
+                }
+                for lb, b in zip(labels, bands, strict=True)
+            ]
+        ),
+        hide_index=True,
+        width="stretch",
+    )
+    hopeless = [lb for lb, b in zip(labels, bands, strict=True) if not b["assumptions_within_cap"]]
+    if hopeless:
+        st.caption(
+            f"{', '.join(hopeless)} 은 어떤 가정으로도 법정 최고금리 안에서 손실을 메울 수 "
+            "없습니다. 거절을 '합법적인 금리로 감당할 수 없는 위험' 으로 설명할 수 있습니다. "
+            "소액 구간은 금리로 감당할 수 있지만 여유가 적어, 작게 시작해 관리하는 이유가 됩니다."
+        )
+
+    # ③ A-score vs B-score -------------------------------------------------
+    b = s["bscore"]
+    months = b["observation_months"]
+    st.subheader(f"③ {months}개월 이용 기록이 더해지면 위험을 더 잘 가려냅니다")
+    st.markdown(
+        "**AUC** 는 부도 고객과 정상 고객을 얼마나 잘 구분하는지를 나타냅니다 (0.5 = 동전 던지기, "
+        "1 = 완벽). **A-score** 는 신청할 때의 점수, **B-score** 는 여기에 승인 후 "
+        f"{months}개월 동안의 상환·한도 사용·통신비·공과금 납부 기록을 더해 다시 매긴 점수입니다."
+    )
+    main_band = next(x for x in b["small_tier"] if x["scenario"] == main)
+    c1, c2, c3 = st.columns(3)
+    c1.metric(
+        f"소액 구간 ({main_band['score_min']}~{main_band['score_max']}점) A-score",
+        f"{main_band['ascore_auc']:.3f}",
+        border=True,
+        help="승인선 바로 위 고객끼리는 신청 정보만으로 거의 구분하지 못합니다",
+    )
+    c2.metric(
+        "같은 구간 B-score",
+        f"{main_band['bscore_auc']:.3f}",
+        f"{main_band['bscore_auc'] - main_band['ascore_auc']:+.3f}",
+        border=True,
+    )
+    c3.metric(
+        "대상 고객 (그중 부도)",
+        f"{main_band['accounts']:,}명 ({main_band['defaults']:,}명)",
+        border=True,
+    )
+    groups = [("승인 고객 전체", b["approved_ascore_auc"], b["approved_bscore_auc"])] + [
+        (f"소액 구간<br>{x['score_min']}~{x['score_max']}점", x["ascore_auc"], x["bscore_auc"])
+        for x in b["small_tier"]
+    ]
+    fig = go.Figure()
+    for idx, (name, color) in enumerate((("A-score (신청 시점)", SERIES[0]),
+                                          ("B-score (+ 이용 기록)", SERIES[1]))):
+        values = [g[idx + 1] for g in groups]
+        fig.add_bar(name=name, x=[g[0] for g in groups], y=values, marker_color=color,
+                    text=[f"{v:.3f}" for v in values], textposition="outside")
+    fig.add_hline(y=0.5, line_dash="dot", line_color=NEUTRAL)
+    fig.update_layout(title="A-score와 B-score의 구분력 (AUC)", barmode="group",
+                      yaxis={"range": [0.4, 1.0], "title": "AUC (점선 0.5 = 동전 던지기)"},
+                      legend={"orientation": "h", "y": -0.2})
+    chart(fig, height=340)
+    with st.expander("B-score가 보는 기록 (영향이 큰 순서)"):
+        inputs = list(reversed(b["inputs"]))
+        fig = go.Figure(
+            go.Bar(
+                x=[i["coefficient"] for i in inputs],
+                y=[i["label"] for i in inputs],
+                orientation="h",
+                marker_color=SERIES[0],
+                text=[f"{i['coefficient']:.2f}" for i in inputs],
+                textposition="outside",
+            )
+        )
+        fig.update_layout(title="표준화 계수 (클수록 위험을 많이 올림)", xaxis_title="계수")
+        chart(fig, height=360)
+        st.caption(
+            f"승인 고객 {b['accounts']:,}명 (부도 {b['defaults']:,}명) 으로 학습한 로지스틱 회귀. "
+            "모든 기록은 '값이 클수록 위험' 방향이고 계수는 0 이상입니다."
+        )
+
+    # ④ 12개월 차 조치 ----------------------------------------------------
+    st.subheader(f"④ {months}개월 차에 한도를 조정합니다")
+    rule_text = {
+        "increase": lambda r: f"소액 한도는 {manwon(lim['small'])} → {manwon(lim['step_up'])} 으로 "
+        "**단계적 증액**, 일반 한도는 유지",
+        "keep": lambda r: "**유지**",
+        "decrease": lambda r: f"한도 {(1 - r['multiplier']) * 100:g}% **감액** (쓰고 있는 잔액 "
+        "아래로는 줄이지 않음)",
+        "suspend": lambda r: "**이용 정지** (새로 쓰지 못하고 한도를 쓰고 있는 잔액까지 줄임)",
+    }
+    by_action: dict[str, list[dict]] = {}
+    for r in s["action_rules"]:
+        by_action.setdefault(r["action"], []).append(r)
+    cutoffs = sorted(r["min_score"] for r in s["action_rules"])
+
+    def score_range(rs: list[dict]) -> str:
+        lo = min(r["min_score"] for r in rs)
+        above = [c for c in cutoffs if c > max(r["min_score"] for r in rs)]
+        if not above:
+            return f"{lo}점 이상"
+        if lo == cutoffs[0]:
+            return f"{above[0]}점 미만"
+        return f"{lo}~{above[0] - 1}점"
+
+    st.markdown(
+        "\n".join(
+            f"- B-score {'·'.join(r['grade'] for r in rs)}등급 ({score_range(rs)}): "
+            f"{rule_text[action](rs[0])}"
+            for action, rs in by_action.items()
+        )
+    )
+    scenario_names = {x["scenario"]: x["label"] for x in s["scenarios"]}
+    pick = st.radio(
+        "시나리오",
+        list(s["actions"]),
+        index=list(s["actions"]).index(main),
+        format_func=lambda k: scenario_names.get(k, k),
+        horizontal=True,
+        key="lifecycle_action_scenario",
+    )
+    actions = s["actions"][pick]
+    standard_rate = next(
+        t["default_rate"]
+        for x in s["scenarios"] if x["scenario"] == pick
+        for t in x["tiers"] if t["tier"] == "standard"
+    )
+    left, right = st.columns([3, 2])
+    with left:
+        st.dataframe(
+            pd.DataFrame(
+                [
+                    {
+                        "조치": a["label"],
+                        "계좌 수": f"{a['accounts']:,}",
+                        "이후 부도율": pct(a["default_rate"]),
+                        "소액 한도 (계좌 / 부도율)": (
+                            f"{a['small_accounts']:,} / {pct(a['small_default_rate'])}"
+                        ),
+                        "소액 한도 씬파일러 (계좌 / 부도율)": (
+                            f"{a['small_thin_accounts']:,} / {pct(a['small_thin_default_rate'])}"
+                        ),
+                    }
+                    for a in actions
+                ]
+            ),
+            hide_index=True,
+            width="stretch",
+        )
+        step = next(a for a in actions if a["action"] == "increase")
+        st.caption(
+            f"단계적 증액을 받은 소액 고객의 이후 부도율 ({pct(step['default_rate'])}) 은 "
+            f"처음부터 일반 한도를 받은 고객 ({pct(standard_rate, 2)}) 보다 높습니다. "
+            f"{months}개월 기록만으로 '일반 고객만큼 안전하다' 고 보증할 수 없어, 일반 한도로 바로 "
+            "올리지 않고 한 단계만 올립니다."
+        )
+    with right:
+        colors = {"increase": SERIES[0], "keep": RISK_DOWN, "decrease": "#f9a825",
+                  "suspend": RISK_UP}
+        fig = go.Figure(
+            go.Bar(
+                x=[a["label"] for a in actions],
+                y=[a["default_rate"] or 0 for a in actions],
+                marker_color=[colors[a["action"]] for a in actions],
+                text=[pct(a["default_rate"]) for a in actions],
+                textposition="outside",
+            )
+        )
+        fig.add_hline(y=standard_rate, line_dash="dash", line_color=NEUTRAL)
+        fig.update_layout(
+            title=f"조치별 이후 부도율 (점선 = 일반 한도 고객 {pct(standard_rate, 2)})",
+            yaxis={"tickformat": ".0%"},
+        )
+        chart(fig, height=320)
+
+    # ⑤ 사유와 개선 안내 --------------------------------------------------
+    g = s["guidance"]
+    h1, h2 = g["horizons_months"][:2]
+    st.subheader("⑤ 이유를 설명하고 개선 방법을 안내합니다")
+    st.markdown(
+        "소액 한도 고객과 감액·정지된 일반 한도 고객에게, 점수를 가장 많이 낮춘 이용 기록 "
+        f"(사유) 과 다음 재평가에서 증액 ({g['target_scores']['increase']}점) 또는 회복 "
+        f"({g['target_scores']['restore']}점) 기준에 닿는 방법을 안내합니다. 안내는 '앞으로 "
+        f"{h1}개월 (안 되면 {h2}개월) 동안 상환금과 통신비·공과금을 제때 내고, 한도 사용 잔액을 "
+        "얼마 이하로 유지하기' 입니다. 평가 모델을 다시 만들어도 결과가 바뀌지 않도록 기준보다 "
+        f"{g['margin']}점 여유를 두었습니다."
+    )
+    rows = g["rows"]
+    show = [r for r in rows if r["subgroup"] in ("all", "thin_filers")]
+    fig = go.Figure()
+    y = [f"{r['group_label']}" + ("" if r["subgroup"] == "all" else f" · {r['subgroup_label']}")
+         for r in show]
+    for key, name, color in (
+        ("within_6m", f"{h1}개월 안", RISK_DOWN),
+        ("within_12m", f"{h2}개월 안", "#f9a825"),
+        ("not_achievable", f"{h2}개월 안에 어려움", RISK_UP),
+    ):
+        fig.add_bar(name=name, y=y, x=[r[key] for r in show], orientation="h",
+                    marker_color=color, text=[pct(r[key]) for r in show],
+                    textposition="inside", insidetextanchor="middle")
+    fig.add_scatter(
+        name=f"통신비·공과금 정시 납부 없이 {h1}개월 안",
+        y=y,
+        x=[r["within_6m_without_bill_payments"] for r in show],
+        mode="markers",
+        marker={"symbol": "line-ns-open", "size": 22, "color": "#263238", "line": {"width": 3}},
+        hovertemplate="%{y}: %{x:.1%}<extra>정시 납부 없이</extra>",
+    )
+    fig.update_layout(title="개선 경로에 닿는 시점", barmode="stack",
+                      xaxis={"tickformat": ".0%", "range": [0, 1]},
+                      yaxis={"autorange": "reversed"},
+                      legend={"orientation": "h", "y": -0.25, "traceorder": "normal"})
+    chart(fig, height=320)
+    st.dataframe(
+        pd.DataFrame(
+            [
+                {
+                    "대상": r["group_label"],
+                    "구분": r["subgroup_label"],
+                    "고객 수": f"{r['accounts']:,}",
+                    f"{h1}개월 안": pct(r["within_6m"]),
+                    f"{h2}개월 안 (누적)": pct(1 - r["not_achievable"]),
+                    "어려움": pct(r["not_achievable"]),
+                    "필요 사용 잔액 (중앙값)": manwon(r["median_required_amount"]),
+                    f"통신비·공과금 정시 납부 없이 {h1}개월 안": (
+                        pct(r["within_6m_without_bill_payments"])
+                    ),
+                }
+                for r in rows
+            ]
+        ),
+        hide_index=True,
+        width="stretch",
+    )
+    st.warning(
+        "통신비·공과금 정시 납부가 도달 여부를 크게 바꾸는 것은 시뮬레이션 데이터와 모델의 "
+        "성질이고, 실제 효과의 근거는 아닙니다. 마지막 열 (이 행동 없이도 도달하는 비율) 을 "
+        "보수적인 기준으로 보십시오. 안내를 따른 고객의 실제 결과는 기록이 없어 검증할 수 "
+        "없습니다."
+    )
+    st.markdown("**안내 예시** (고객에게는 점수나 모델을 말하지 않고 행동과 금액만 안내합니다)")
+    picked, seen = [], set()
+    for e in g["examples"]:
+        key = (e["group"], e["kind"])
+        if key not in seen:
+            seen.add(key)
+            picked.append(e)
+    action_label = {r["action"]: r["label"] for r in s["action_rules"]}
+    cols = st.columns(2)
+    for i, e in enumerate(picked):
+        with cols[i % 2], st.container(border=True):
+            who = "소액 한도 고객" if e["group"] == "small_tier" else "감액·정지된 일반 한도 고객"
+            verdict = action_label.get(e["action"], e["action"])
+            st.caption(f"{who} · {months}개월 차 판정: {verdict}")
+            st.markdown(f"**사유**: {e['reasons_ko'].replace('; ', ', ')}")
+            st.markdown(f"**안내**: {e['message_ko']}")
+
+    gf = g["fairness"]
+    if gf:
+        limit = s["fairness"]["equalized_odds_max_diff"]
+        st.markdown(f"**집단별 {h1}개월 안 도달 비율** (소액 한도 고객, 기본 시드)")
+        st.dataframe(
+            pd.DataFrame(
+                [
+                    {
+                        "구분": f["attribute_label"],
+                        "집단별 비율": ", ".join(
+                            f"{x['label']} {pct(x['rate'])}" for x in f["groups"]
+                        ),
+                        "DI (최소/최대)": f"{f['di_ratio']:.3f}",
+                        "갚은 고객 쪽 차이": f"{f['tpr_diff']:.3f}",
+                        "부도 고객 쪽 차이": f"{f['fpr_diff']:.3f}",
+                        "판정": "통과" if f["di_pass"] and f["eo_pass"]
+                        else "DI 통과, EO 기준 초과" if f["di_pass"] else "기준 위반",
+                    }
+                    for f in gf.values()
+                ]
+            ),
+            hide_index=True,
+            width="stretch",
+        )
+        failed = [f for f in gf.values() if not f["eo_pass"]]
+        if failed:
+            counts = [
+                round(x["n"] * x["default_rate"]) for f in failed for x in f["groups"]
+            ]
+            st.caption(
+                f"{', '.join(f['attribute_label'] for f in failed)} 의 부도 고객 쪽 차이가 기준 "
+                f"{limit} 을 넘지만, 집단당 부도자가 {min(counts)}~{max(counts)}명뿐이라 우연히 "
+                "생길 수 있는 크기입니다 (아래 ⑥ 의 무작위 기준선 참고). 갚은 고객 쪽 차이는 "
+                "작습니다."
+            )
+
+    # ⑥ 공정성 (시드 20개) -------------------------------------------------
+    fair = s["fairness"]
+    limit = fair["equalized_odds_max_diff"]
+    lo, hi = fair["di_ratio_bounds"]
+    st.subheader("⑥ 성별·연령대에 따라 다르게 작동하지 않는지 점검합니다")
+    st.markdown(
+        "유리한 결과 두 가지를 봅니다: 한도가 깎이지 않음 (승인 고객 전체), 단계적 증액 (소액 한도 "
+        "고객). 시뮬레이션은 무작위 값을 쓰므로 한 번만 돌리면 우연히 좋거나 나쁘게 나올 수 "
+        f"있어, **{fair['seeds']}번** 반복했습니다. 그리고 집단 표시를 무작위로 섞은 경우 "
+        f"(실제로는 차이가 없는 경우, {fair['baseline_runs']:,}번) 에 나오는 차이와 비교합니다."
+    )
+    st.caption(
+        f"**결과 차이 (EO)**: 실제로 갚은 고객끼리, 부도 낸 고객끼리 비교했을 때 집단 간 유리한 "
+        f"결과 비율의 최대 차이 (기준 {limit} 이하). **DI**: 집단별 유리한 결과 비율의 최소/최대 "
+        f"(기준 {lo}~{hi})."
+    )
+    fr = fair["rows"]
+    x = [f"{r['outcome_label'].split(' (')[0]}<br>{r['attribute_label']}" for r in fr]
+    fig = go.Figure()
+    fig.add_bar(
+        name=f"실제 ({fair['seeds']}번 평균, 막대 = 최소~최대)",
+        x=x,
+        y=[r["eo_gap_mean"] for r in fr],
+        marker_color=SERIES[0],
+        error_y={
+            "type": "data",
+            "symmetric": False,
+            "array": [r["eo_gap_max"] - r["eo_gap_mean"] for r in fr],
+            "arrayminus": [r["eo_gap_mean"] - r["eo_gap_min"] for r in fr],
+        },
+        text=[f"{r['eo_gap_mean']:.3f}" for r in fr],
+        textposition="inside",
+    )
+    fig.add_bar(
+        name="무작위로 섞었을 때 평균",
+        x=x,
+        y=[r["baseline_eo_gap_mean"] for r in fr],
+        marker_color=NEUTRAL,
+        text=[f"{r['baseline_eo_gap_mean']:.3f}" for r in fr],
+        textposition="inside",
+    )
+    fig.add_hline(y=limit, line_dash="dash", line_color=RISK_UP,
+                  annotation_text=f"기준 {limit}", annotation_position="top left")
+    top = max(max(r["eo_gap_max"], r["baseline_eo_gap_mean"]) for r in fr)
+    fig.update_layout(title="결과 차이 (EO): 실제 vs 무작위 기준선", barmode="group",
+                      yaxis={"range": [0, max(top, limit) * 1.12]},
+                      legend={"orientation": "h", "y": -0.25})
+    chart(fig, height=360)
+    st.dataframe(
+        pd.DataFrame(
+            [
+                {
+                    "유리한 결과": r["outcome_label"],
+                    "구분": r["attribute_label"],
+                    "집단별 부도자 수": ", ".join(
+                        f"{k} {v}" for k, v in r["defaulters_per_group"].items()
+                    ),
+                    "기본 시드 하나": f"{r['default_seed_eo_gap']:.3f}",
+                    f"실제 {fair['seeds']}번: EO 평균 / 기준 초과": (
+                        f"{r['eo_gap_mean']:.3f} / {pct(r['eo_fail_share'], 0)}"
+                    ),
+                    "무작위: EO 평균 / 기준 초과": (
+                        f"{r['baseline_eo_gap_mean']:.3f} / "
+                        f"{pct(r['baseline_share_above_limit'], 0)}"
+                    ),
+                    "갚은 고객 쪽 차이 (평균)": f"{r['tpr_diff_mean']:.3f}",
+                    "DI 최소": f"{r['di_min']:.3f}",
+                }
+                for r in fr
+            ]
+        ),
+        hide_index=True,
+        width="stretch",
+    )
+    di_ok = all(r["di_fail_share"] == 0 for r in fr)
+    near_noise = all(r["eo_gap_mean"] <= r["baseline_eo_gap_p95"] for r in fr)
+    smallest = min(v for r in fr for v in r["defaulters_per_group"].values())
+    largest = max(v for r in fr for v in r["defaulters_per_group"].values())
+    verdict = [
+        "DI 는 모든 경우 기준을 통과했습니다." if di_ok
+        else "DI 가 기준을 벗어난 경우가 있습니다.",
+        "실제 차이는 무작위로 섞었을 때 나오는 범위 안에 있어, 표본이 작아서 생긴 차이로 봅니다."
+        if near_noise else "일부 차이는 무작위 기준선보다 커서 따로 살펴봐야 합니다.",
+        f"다만 집단당 부도자가 {smallest}~{largest}명이라 '공정하다' 고 단정할 수는 없고, "
+        "실제 운영에서는 부도자가 쌓인 뒤 다시 점검해야 합니다.",
+    ]
+    st.info(" ".join(verdict))
+    source_caption(s["is_dummy"], s["source"], s["note"])
+
+
+# ---------------------------------------------------------------------------
 # 3. 공정성
 # ---------------------------------------------------------------------------
 ATTRIBUTES = {"gender": "성별 (시뮬레이션)", "age_band": "연령대"}
@@ -955,6 +1511,7 @@ TABS = {
     "고객 심사": tab_review,
     "XAI 분석": tab_xai,
     "승인 경로": tab_recourse,
+    "승인 후 관리": tab_lifecycle,
     "공정성": tab_fairness,
     "모델 성능": tab_performance,
     "통계 검증": tab_statistics,
