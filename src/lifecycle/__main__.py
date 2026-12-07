@@ -6,13 +6,15 @@ Stage 3: reasons and guidance for the next review, fairness of the actions, ANOV
 
 Run in the dev container (needs the shipped model):  python -m src.lifecycle
 Writes data/processed/lifecycle_behavior.csv and lifecycle_guidance.csv (per account, gitignored),
-reports/lifecycle/stage1_summary.json, stage2_summary.json, stage3_summary.json and fold_auc.csv.
+reports/lifecycle/stage1_summary.json, stage2_summary.json, stage3_summary.json and fold_auc.csv,
+and models/bscore_<model id>.joblib (the B-score and its refits, read by POST /lifecycle/review).
 """
 from __future__ import annotations
 
 import copy
 import json
 
+import joblib
 import numpy as np
 import pandas as pd
 from sklearn.metrics import roc_auc_score
@@ -37,6 +39,13 @@ SUMMARY_OUT = PROJECT_ROOT / "reports" / "lifecycle" / "stage1_summary.json"
 STAGE2_OUT = PROJECT_ROOT / "reports" / "lifecycle" / "stage2_summary.json"
 STAGE3_OUT = PROJECT_ROOT / "reports" / "lifecycle" / "stage3_summary.json"
 FOLD_AUC_OUT = PROJECT_ROOT / "reports" / "lifecycle" / "fold_auc.csv"
+
+
+def bscore_path():
+    """B-score file of the shipped A-score model (its log-odds is a B-score input), e.g.
+    models/bscore_xgboost_v2.0.joblib."""
+    settings = get_settings()
+    return settings.model_dir / f"bscore_{settings.model_id}.joblib"
 
 
 def tier_table(y: np.ndarray, thin: np.ndarray, tier: np.ndarray, limit: np.ndarray) -> dict:
@@ -211,6 +220,9 @@ def stage3(cfg: dict, df: pd.DataFrame, y: np.ndarray, thin: np.ndarray, decisio
         raise ValueError("monthly records are not in the order of the population rows")
     model = make_model(cfg).fit(ctx["X"], ctx["y"])
     refits = refit_models(ctx["X"], ctx["y"], cfg)
+    # Saved for scoring one account in the API (POST /lifecycle/review): same model, same refits
+    joblib.dump({"model": model, "refits": refits, "features": list(ctx["X"].columns),
+                 "ascore_model": get_settings().model_id}, bscore_path())
     # Refits only measure stability, so a sign flip there is recorded, not fatal
     flipped = sorted({c for m in refits for c, v in zip(ctx["X"].columns, m[-1].coef_[0], strict=True) if v < 0})
     guided = goals(tier, action, cfg) != "none"
@@ -269,6 +281,7 @@ def stage3(cfg: dict, df: pd.DataFrame, y: np.ndarray, thin: np.ndarray, decisio
     print("guidance:", {k: g[k]["all"] for k in ("small_tier", "standard_cut")})
     print(f"wrote {STAGE3_OUT.relative_to(PROJECT_ROOT)}, {FOLD_AUC_OUT.relative_to(PROJECT_ROOT)} "
           f"and {GUIDANCE_OUT.relative_to(PROJECT_ROOT)}")
+    print(f"saved {bscore_path().relative_to(PROJECT_ROOT)}")
 
 
 def _json_default(o):

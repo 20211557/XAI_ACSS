@@ -86,9 +86,14 @@ class ApiClient:
             "POST", "/recourse", json=payload, params={"horizon": horizon}, timeout=timeout
         )
 
-    def recourse_summary(self) -> dict:
-        return self._get("/recourse/summary")
-
     def lifecycle_summary(self) -> dict:
         """승인 후 관리 (소액 한도, B-score 재평가, 개선 안내) 요약, 미리 계산한 값."""
         return self._get("/lifecycle/summary")
+
+    def lifecycle_presets(self) -> dict:
+        """승인 후 12개월 이용 기록 예시."""
+        return self._get("/lifecycle/presets")
+
+    def lifecycle_review(self, application: dict, months: list[dict]) -> dict:
+        """고객 한 명: 첫 한도 → 12개월 기록으로 B-score 재평가 → 한도 조정, 이유, 개선 안내."""
+        return self._post("/lifecycle/review", {"application": application, "months": months})

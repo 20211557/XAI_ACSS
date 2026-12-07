@@ -5,9 +5,12 @@
 대시보드용 추가: /features (입력 폼 정보), /explain/global (전역 SHAP),
                /explain/global/summary-plot (SHAP Summary Plot 이미지),
                /recourse (DiCE 승인 경로), /recourse/summary (기간별 경로 커버리지),
-               /lifecycle/summary (승인 후 관리: 소액 한도, B-score, 개선 안내)
+               /lifecycle/summary (승인 후 관리: 소액 한도, B-score, 개선 안내),
+               /lifecycle/review (고객 한 명: 첫 한도 → 12개월 재평가 → 한도 조정, 이유, 안내),
+               /lifecycle/presets (12개월 기록 예시)
 
-실제 값: 배포 모델(/predict, /explain, /recourse),
+실제 값: 배포 모델(/predict, /explain, /recourse, /lifecycle/review 의 첫 한도),
+        B-score 파일 models/bscore_<모델>.joblib (/lifecycle/review 의 재평가),
         reports/ 산출물(/metrics, /fairness, /fairness/mitigation, /anova, /explain/global,
         /recourse/summary, /lifecycle/summary).
 더미 값: reports/test_curves.json 이 없거나 배포 모델과 다를 때의 ROC/PR 곡선만 예시 값으로
@@ -35,6 +38,9 @@ from src.api.schemas import (
     FeaturesResponse,
     GlobalShapResponse,
     HealthResponse,
+    LifecyclePresetsResponse,
+    LifecycleReviewRequest,
+    LifecycleReviewResponse,
     LifecycleSummaryResponse,
     MetricsResponse,
     MitigationResponse,
@@ -109,6 +115,10 @@ async def lifespan(_: FastAPI):
         recourse_service.warm_up()
     except Exception as exc:  # dice-ml 이 없거나 모델이 없으면 /recourse 만 실패한다
         logger.warning("DiCE 경로 탐색을 준비하지 못했습니다: %s", exc)
+    try:
+        lifecycle_service.bscore_bundle()
+    except Exception as exc:  # B-score 파일이 없으면 /lifecycle/review 만 503
+        logger.warning("B-score 를 불러오지 못했습니다: %s", exc)
     yield
 
 
@@ -395,6 +405,57 @@ def lifecycle_summary() -> LifecycleSummaryResponse:
         )
     sources = ", ".join(reports.source_of(k) for k in lifecycle_service.STAGE_KEYS)
     return LifecycleSummaryResponse(**body, source=sources, is_dummy=False, note=note)
+
+
+@app.get(
+    "/lifecycle/presets",
+    response_model=LifecyclePresetsResponse,
+    tags=["lifecycle"],
+    summary="승인 후 12개월 이용 기록 예시 (POST /lifecycle/review 입력용)",
+)
+def lifecycle_presets() -> LifecyclePresetsResponse:
+    return LifecyclePresetsResponse(**lifecycle_service.presets())
+
+
+@app.post(
+    "/lifecycle/review",
+    response_model=LifecycleReviewResponse,
+    tags=["lifecycle"],
+    summary="고객 한 명: 심사 점수로 첫 한도 → 12개월 기록으로 B-score 재평가 → 한도 조정, "
+    "이유, 개선 안내",
+)
+def lifecycle_review(request: LifecycleReviewRequest) -> LifecycleReviewResponse:
+    months = lifecycle_service.lifecycle_config()["observation_months"]
+    if len(request.months) != months:
+        raise HTTPException(
+            status_code=422,
+            detail=f"months 는 {months}개월 기록이어야 합니다 ({len(request.months)}개)",
+        )
+    _, _, row = _score(request.application)
+    try:
+        body = lifecycle_service.review(row, [m.model_dump() for m in request.months])
+    except lifecycle_service.BscoreUnavailable as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    note = (
+        "첫 한도는 배포 모델의 신청 점수로 정하고 (configs/lifecycle.yaml), 12개월 차 재평가는 "
+        "B-score (12개월 기록 + 신청 점수, python -m src.lifecycle) 로 한다. B-score 는 실제 카드 "
+        "데이터 구조에 맞춘 시뮬레이션 기록으로 학습했고, 한도와 금리는 설명을 위한 가정값이다."
+        if body["reviewed"]
+        else "신청 점수가 승인 기준에 못 미쳐 한도를 주지 않으므로 재평가하지 않는다. "
+        "승인까지 가는 방법은 POST /recourse."
+    )
+    return LifecycleReviewResponse(
+        customer_id=request.application.customer_id,
+        credit_score=int(row["score"]),
+        approval_status=_status(row["approved"]),
+        default_probability=round(float(row["pd"]), 6),
+        risk_grade=str(row["grade"]),
+        is_thin_filer=bool(row["thin_filer"]),
+        **body,
+        model_version=settings.model_id,
+        note=note,
+        timestamp=_now(),
+    )
 
 
 @app.get(
