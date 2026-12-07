@@ -1,24 +1,34 @@
-"""승인 후 관리 (B-score) 요약 서빙: GET /lifecycle/summary.
+"""승인 후 관리 (B-score) 서빙.
 
-src.lifecycle (python -m src.lifecycle) 이 미리 계산한 요약 파일 3개를 읽어 응답 형태로
-바꾸기만 한다.
+GET /lifecycle/summary: src.lifecycle (python -m src.lifecycle) 이 미리 계산한 요약 파일 3개를 읽어
+응답 형태로 바꾸기만 한다. lifecycle 코드를 실행하지 않는다.
   reports/lifecycle/stage1_summary.json  한도 구간, 시나리오별 승인율, 손익분기 금리
   reports/lifecycle/stage2_summary.json  B-score AUC, 12개월 차 조치와 이후 부도율
   reports/lifecycle/stage3_summary.json  개선 안내 도달률, 공정성 (시드 20개, 무작위 기준선)
-lifecycle 코드를 실행하거나 import 하지 않고 MLflow 도 쓰지 않는다. 금액 가정 (금리, 법정 최고금리,
-무작위 기준선 횟수) 은 configs/lifecycle.yaml 에서 읽는다.
+
+POST /lifecycle/review: 고객 한 명. 심사 점수로 첫 한도를 정하고, 입력한 12개월 기록으로 B-score 를
+매겨 한도를 조정하고, 이유와 개선 안내를 만든다. 같은 python -m src.lifecycle 이 저장한 B-score 파일
+(models/bscore_<모델>.joblib) 과 src.lifecycle 의 함수 (한도 구간, 기록 → 입력, 조치, 이유, 안내) 를
+그대로 쓰므로 전체 분석과 같은 규칙으로 계산된다.
+GET /lifecycle/presets: 12개월 기록 예시 (configs/config.yaml api.lifecycle_presets).
+
+MLflow 는 쓰지 않는다. 금액 가정 (한도, 금리, 법정 최고금리) 은 configs/lifecycle.yaml 에서 읽는다.
 교육용이며 실제 금융 의사결정에 쓰지 않는다.
 """
 
 from __future__ import annotations
 
+from functools import lru_cache
+from pathlib import Path
+
 from src.api import reports
-from src.config import PROJECT_ROOT, load_config
+from src.config import PROJECT_ROOT, get_settings, load_config
 
 STAGE_KEYS = ("lifecycle_stage1", "lifecycle_stage2", "lifecycle_stage3")
 
 SCENARIO_LABELS = {"spec": "기본 (명세 규칙 유지)", "extended": "확장 (비교용)"}
-TIER_LABELS = {"standard": "일반 한도", "small": "소액 한도", "declined": "거절"}
+TIER_LABELS = {"standard": "일반 한도", "small": "소액 한도", "declined": "거절",
+               "step_up": "증액된 소액 한도"}
 BAND_LABELS = {
     "standard": "일반",
     "small": "소액",
@@ -336,4 +346,201 @@ def summary() -> dict:
             "equalized_odds_max_diff": fair_cfg["equalized_odds_max_diff"],
             "rows": _fairness_over_seeds(stage3),
         },
+    }
+
+
+# 고객 한 명의 승인 후 관리 --------------------------------------------------------------
+
+MONTH_COLUMNS = ("dpd", "utilization", "telecom_paid", "utility_paid", "spending_consistency")
+GOAL_LABELS = {
+    "increase": "한도 증액",
+    "keep_increase": "증액된 한도 유지",
+    "restore": "한도 회복",
+}
+
+
+class BscoreUnavailable(RuntimeError):
+    """B-score 파일이 없거나 지금 배포 모델·설정과 맞지 않는다 (python -m src.lifecycle 재실행)."""
+
+
+def presets() -> dict:
+    """12개월 기록 예시 (configs/config.yaml api.lifecycle_presets) → GET /lifecycle/presets."""
+    out = []
+    for key, p in load_config()["api"]["lifecycle_presets"].items():
+        cols = [p[c] for c in MONTH_COLUMNS]
+        rows = zip(*cols, strict=True)
+        months = [dict(zip(MONTH_COLUMNS, values, strict=True)) for values in rows]
+        out.append({"key": key, "label": p["label"], "description": p["description"],
+                    "months": months})
+    return {"observation_months": lifecycle_config()["observation_months"], "presets": out}
+
+
+def bscore_path() -> Path:
+    """src.lifecycle.__main__.bscore_path 와 같은 파일 (A-score 모델마다 하나)."""
+    settings = get_settings()
+    return settings.model_dir / f"bscore_{settings.model_id}.joblib"
+
+
+@lru_cache
+def bscore_bundle() -> dict:
+    """B-score (전체 적합 모델, 안정성 점검용 재학습 모델, 입력 순서, A-score 모델 이름)."""
+    import joblib
+
+    path = bscore_path()
+    if not path.exists():
+        raise BscoreUnavailable(f"{path.name} 이 없습니다. python -m src.lifecycle 로 만드세요")
+    bundle = joblib.load(path)
+    if bundle["ascore_model"] != get_settings().model_id:
+        raise BscoreUnavailable(
+            f"{path.name} 은 {bundle['ascore_model']} 기준입니다. python -m src.lifecycle 을 다시 "
+            "실행하세요"
+        )
+    return bundle
+
+
+def month_arrays(months: list[dict]) -> dict:
+    """월별 기록 → src.lifecycle 이 쓰는 형태 (MONTH_COLUMNS → 1 x 개월 배열, 오래된 달부터)."""
+    import numpy as np
+
+    arr = {c: np.array([[float(m[c]) for m in months]]) for c in MONTH_COLUMNS}
+    for c in ("dpd", "telecom_paid", "utility_paid"):
+        arr[c] = arr[c].astype(int)
+    return arr
+
+
+def review(row, months: list[dict]) -> dict:
+    """배포 모델의 점수 행 (score, pd) 과 12개월 기록 → 첫 한도, B-score, 조치, 이유, 개선 안내.
+
+    한도 구간은 개선 안내와 같은 시나리오 (configs/lifecycle.yaml guidance.scenario) 를 쓴다.
+    거절 고객은 재평가하지 않는다. B-score 를 쓸 수 없으면 BscoreUnavailable."""
+    import numpy as np
+
+    from src.lifecycle.accounts import assign_tiers, credit_limits
+    from src.lifecycle.behavior import window_features
+    from src.lifecycle.bscore import b_grades, bscore_inputs, manage_lines
+    from src.lifecycle.guidance import AT_APPROVAL, _reason_text, goals, reasons
+    from src.models.scoring import load_config as load_scoring
+
+    cfg = lifecycle_config()
+    rates = cfg["economics"]["annual_rate"]
+    scenario = cfg["guidance"]["scenario"]
+    tier = str(assign_tiers(np.array([int(row["score"])]), cfg["scenarios"][scenario])[0])
+    line = float(credit_limits(np.array([tier]), cfg["limits"])[0])
+    out = {
+        "scenario": scenario,
+        "tier": tier,
+        "tier_label": TIER_LABELS[tier],
+        "line": line,
+        "annual_rate": rates.get(tier),
+        "observation_months": cfg["observation_months"],
+        "reviewed": False,
+    }
+    if tier == "declined":
+        return out
+
+    bundle = bscore_bundle()
+    model = bundle["model"]
+    arr = month_arrays(months)
+    behavior = window_features(arr)
+    a_pd = np.array([float(row["pd"])])
+    X = bscore_inputs(behavior, a_pd, cfg)
+    if list(X.columns) != list(bundle["features"]):
+        raise BscoreUnavailable(
+            "configs/lifecycle.yaml 의 B-score 입력이 저장된 모델과 다릅니다. "
+            "python -m src.lifecycle 을 다시 실행하세요"
+        )
+    scoring_cfg = load_scoring()
+    b_pd = model.predict_proba(X)[:, 1]
+    b_score, grade = b_grades(b_pd, scoring_cfg)
+    tiers = np.array([tier], dtype=object)
+    lines = np.array([line])
+    util_last3 = behavior["util_last3"].to_numpy()
+    managed = manage_lines(lines, util_last3, grade, tiers, cfg).iloc[0]
+    action = str(managed["action"])
+
+    # 이유: 평균 고객보다 부도 확률을 높인 (점수를 낮춘) 행동 기록 (전체 분석의 안내와 같은 함수)
+    goal = str(goals(tiers, np.array([action], dtype=object), cfg)[0])
+    why = reasons(model, X, cfg["bscore"]["features"], cfg["guidance"]["max_reasons"])[0]
+    reason_rows = [
+        {"feature": f, "label": BSCORE_INPUT_LABELS.get(f, f),
+         **dict(zip(("text_ko", "text_en"), _reason_text(f, float(X.iloc[0][f])), strict=True))}
+        for f in why
+    ]
+    # 행동 기록은 평균보다 좋은데 목표에 못 미침: 승인 당시 평가 때문
+    if not reason_rows and goal != "none":
+        reason_rows = [{"feature": "ascore_logodds", "label": BSCORE_INPUT_LABELS["ascore_logodds"],
+                        "text_ko": AT_APPROVAL[0], "text_en": AT_APPROVAL[1]}]
+
+    guidance = None
+    if goal != "none":
+        guidance = path_guidance(model, bundle["refits"], arr, a_pd, goal, line, cfg, scoring_cfg)
+    new_tier = str(managed["tier"])
+    return out | {
+        "reviewed": True,
+        "behavior": {k: round(float(v), 4) for k, v in behavior.iloc[0].items()
+                     if k in cfg["bscore"]["features"]},
+        "behavior_labels": {k: BSCORE_INPUT_LABELS.get(k, k) for k in cfg["bscore"]["features"]},
+        "b_score": int(b_score[0]),
+        "b_grade": str(grade[0]),
+        "b_default_probability": round(float(b_pd[0]), 6),
+        "action": action,
+        "action_label": ACTION_LABELS[action],
+        "new_tier": new_tier,
+        "new_tier_label": TIER_LABELS[new_tier],
+        "new_line": round(float(managed["limit"]), 1),
+        "new_annual_rate": rates.get(new_tier),
+        "balance": round(float(util_last3[0] * line), 1),
+        "reasons": reason_rows,
+        "guidance": guidance,
+        "bscore_model": bscore_path().name,
+    }
+
+
+def path_guidance(model, refits: list, months: dict, a_pd, goal: str, line: float, cfg: dict,
+                  scoring_cfg: dict) -> dict:
+    """고객 한 명의 개선 안내. src.lifecycle.guidance.build_guidance 와 같은 함수로 같은 경로를
+    찾되, 유지율은 고른 경로 하나만 계산한다 (build_guidance 는 전체 분석의 비교용으로 모든
+    사용률 칸과 여유 없는 경로까지 재학습 모델 20개로 다시 매겨 고객 한 명에 약 3.5초가 걸린다).
+    같은 결과인지는 tests/test_api_lifecycle_review.py 가 확인한다.
+
+    months: MONTH_COLUMNS → (1 x 관찰 개월) 배열, line: 승인 때 한도 (만 원)."""
+    import numpy as np
+
+    from src.lifecycle.behavior import ALT_FEATURES, window_features
+    from src.lifecycle.bscore import bscore_inputs
+    from src.lifecycle.guidance import extend, message, required_util, target_scores, what_if_scores
+    from src.models.scoring import pd_to_score
+
+    g = cfg["guidance"]
+    grid = sorted(g["utilization_grid"])
+    horizons = list(g["horizons"])
+    target = target_scores(cfg, scoring_cfg)["restore" if goal == "restore" else "increase"]
+    required, chosen = np.nan, None
+    for h in horizons:                      # 첫 기간부터, 목표 + 여유에 닿는 가장 높은 사용률
+        proj = what_if_scores(model, months, a_pd, grid, cfg, scoring_cfg, h)
+        req = required_util(proj, np.array([target + g["margin"]]), grid)[0]
+        if not np.isnan(req):
+            required, chosen = float(req), h
+            break
+    keep = None
+    if chosen is not None:                  # 재학습 모델이 이 경로를 목표 이상으로 매기는 비율
+        X = bscore_inputs(window_features(extend(months, chosen, required,
+                                                 cfg["observation_months"])), a_pd, cfg)
+        scores = [pd_to_score(m.predict_proba(X)[:, 1], scoring_cfg)[0] for m in refits]
+        keep = float(np.mean(np.asarray(scores) >= target))
+    current = float(np.asarray(months["utilization"], float)[0, -3:].mean())
+    bills = all(f in cfg["bscore"]["features"] for f in ALT_FEATURES)
+    ko, en = message(goal, chosen, horizons, required, current, line, bills)
+    return {
+        "goal": goal,
+        "goal_label": GOAL_LABELS[goal],
+        "target_score": int(target),
+        "path_score": int(target + g["margin"]),
+        "achievable": chosen is not None,
+        "horizon_months": chosen,
+        "required_amount": None if chosen is None else round(required * line),
+        "current_amount": round(current * line),
+        "keep_rate": keep,
+        "message_ko": ko,
+        "message_en": en,
     }

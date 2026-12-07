@@ -160,7 +160,9 @@ Post-approval management (B-score): line tiers and break-even rates, 12 months o
 B-score review and actions, reasons and guidance, fairness over 20 seeds and ANOVA in one run → `reports/lifecycle/`.
 The Taiwan reference backs the simulator calibration and needs `data/raw/taiwan/UCI_Credit_Card.csv`.
 Rerun after changing the shipped model. See [reports/lifecycle_report_en.md](reports/lifecycle_report_en.md).
-The summaries are served by the API (`GET /lifecycle/summary`) and shown in the dashboard's **post-approval** tab (승인 후 관리).
+The summaries are served by the API (`GET /lifecycle/summary`). The dashboard's **post-approval** menu (승인 후 관리) shows the first line and the month-12 review of one customer.
+The same run also saves the B-score file `models/bscore_xgboost_v2.0.joblib` (the model fit on all accounts and the 20
+refits for the stability check), which `POST /lifecycle/review` uses to review one customer.
 
 ```bash
 docker compose --profile dev run --rm dev python -m src.lifecycle          # about 2 minutes
@@ -246,10 +248,12 @@ applies to the ROC and PR curves when `reports/test_curves.json` is missing or b
 | `/metrics` | GET | AUC, KS, precision, recall, F1, confusion matrix, ROC and PR curves (with the approval cutoff point), grade table | Real (`reports/final_summary.json`; curves from `reports/test_curves.json`) |
 | `/anova` | GET | Two one-way ANOVAs (F, p, eta squared), Tukey HSD | Real (`reports/cv_fold_auc.csv`) |
 | `/explain/global` | GET | Global SHAP importance (for the dashboard) | Real (top 10, `reports/shap_global_top10.csv`) |
-| `/explain/global/summary-plot` | GET | SHAP Summary Plot image (top 15, PNG, `lang=ko\|en`, for the dashboard XAI tab) | Real (`reports/figures/13_shap_summary_*.png`) |
+| `/explain/global/summary-plot` | GET | SHAP Summary Plot image (top 15, PNG, `lang=ko\|en`, for the dashboard XAI menu, XAI 분석) | Real (`reports/figures/13_shap_summary_*.png`) |
 | `/features` | GET | Input variables with labels, ranges, defaults (for the dashboard form) | Real |
 | `/recourse` | POST | DiCE approval path: how a rejected applicant reaches 495 by changing at most 3 changeable variables within the horizon (`horizon`, 6/9/12/18/24 months, default 18); current and target value and time per variable, score after the path. Why the path was chosen (`summary`) and why each change is in it (`why`: score with only this change and without it), in plain Korean for non-experts; the chance the path is approved (`approval_probability`); when there is no path, what blocks it (`blockers`). About 0.5 seconds | Real (shipped model + DiCE) |
 | `/recourse/summary` | GET | Path coverage per horizon (rejected test applicants, thin-filer split, most common paths) and whether the 90% goal is met | Real (`reports/recourse/summary.json`) |
+| `/lifecycle/review` | POST | Post-approval management for one customer: first line from the application score (standard 10,000,000 KRW, small 2,000,000 KRW, declined), B-score review from 12 months of records (`months`: days-past-due bucket, line use, telecom and utility bills paid, spending consistency), action and new line by grade, reasons (the records that lowered the score the most), guidance for the next review (horizon, balance to keep, share of B-score refits that keep the path). About 0.2 seconds | Real (shipped model + B-score file; the records are inputs) |
+| `/lifecycle/presets` | GET | Three example 12-month records (steady, average, worsening) | Config (`api.lifecycle_presets` in `configs/config.yaml`) |
 | `/lifecycle/summary` | GET | Post-approval management (B-score): line tiers and approval rates per scenario, break-even rates per score band, small-line band AUC (A-score vs B-score), month-12 actions with later default rates, guidance reach (6 and 12 months, and without on-time telecom and utility payments), example messages, fairness over 20 seeds with the random baseline | Real summaries (`reports/lifecycle/stage1~3_summary.json`; account behavior is simulated) |
 
 - Customer JSON keys are the training column names (e.g. `NumberOfTimes90DaysLate`). `null` means missing and is imputed with
@@ -262,7 +266,8 @@ applies to the ROC and PR curves when `reports/test_curves.json` is missing or b
 - The default horizon of `/recourse` is 18 months (`api.recourse_default_horizon`); the dashboard is fixed to it. With v1.0 it was the first horizon where path coverage met the 90% goal (91.2%); with v2.0 it reaches 89.98%, just under the goal, and 24 months reaches 90.5% (team decision pending). For time-dependent variables (e.g. health insurance payment months) the explanation states the duration only and never phrases it as advice (rule in `configs/actionability.yaml`).
 - `/recourse` reuses the functions of `src/explainer/recourse.py` (DiCE), so it follows the same rules as the batch run. The same input always gives the same path (fixed seed). If `model_match` in `/recourse/summary` is false, the number of rejected applicants differs from the shipped model and `python -m src.explainer.recourse` must be rerun.
 - The ANOVA definitions (group, filter, labels) live in `statistics.anova` in `configs/config.yaml`.
-- `/lifecycle/summary` only reads the summary files precomputed by `python -m src.lifecycle` (it never runs the lifecycle code and does not use MLflow). The per-account files (`data/processed/lifecycle_*.csv`) are not committed, so only summary figures are served. The rate assumptions and the legal rate cap come from `configs/lifecycle.yaml`. If `model_match` is false, the summaries were computed with a model other than the latest training result and `python -m src.lifecycle` must be rerun. The dashboard's **post-approval** tab (승인 후 관리) uses this endpoint.
+- `/lifecycle/summary` only reads the summary files precomputed by `python -m src.lifecycle` (it never runs the lifecycle code and does not use MLflow). The per-account files (`data/processed/lifecycle_*.csv`) are not committed, so only summary figures are served. The rate assumptions and the legal rate cap come from `configs/lifecycle.yaml`. If `model_match` is false, the summaries were computed with a model other than the latest training result and `python -m src.lifecycle` must be rerun. The dashboard's **post-approval** menu (승인 후 관리) reads only the line tiers, rates and actions per grade from it.
+- `/lifecycle/review` uses the `src.lifecycle` functions (line tiers, records to B-score inputs, actions per grade, reasons, guidance path) and the B-score file saved by `python -m src.lifecycle`, so one customer follows the same rules as the full analysis. The guidance gives the same path, keep rate and messages as the batch `build_guidance`, but re-scores only the chosen path with the refits, which makes it fast (a test checks that the results match). It returns 503 when the B-score file is missing or was built for another shipped model. The B-score was trained on simulated records, so its results are for explanation. In the dashboard, the **post-approval** menu (승인 후 관리) takes the customer screened in the review menu (고객 심사) through the first line, the 12-month record (pick an example, then edit the table) and the review result (action, reasons, guidance). The review menu's **small-line example** (소액 한도 예시) is a customer just above the cutoff (493 points).
 
 ## Model results (official: test set, shipped model `models/xgboost_v2.0.joblib`)
 
@@ -323,7 +328,7 @@ Copy `.env.example` to `.env`. Model and business settings live in `configs/*.ya
 ├── docs/                    # Experiment report (experiment_report.pdf)
 ├── mlflow_data/             # MLflow server database and artifacts (docker volume, not committed)
 ├── mlflow_seed/             # MLflow snapshot (copied into an empty mlflow_data/ on first start)
-├── models/                  # Trained models ({algorithm}_v{version}.joblib, e.g. xgboost_v2.0.joblib)
+├── models/                  # Trained models ({algorithm}_v{version}.joblib, e.g. xgboost_v2.0.joblib), B-score (bscore_xgboost_v2.0.joblib)
 ├── notebooks/               # EDA, simulator, model and audit report scripts (nothing in src/ depends on them)
 ├── reports/                 # Reports (Korean and English), figures/, result tables, actionability Excel, team handoff files
 ├── src/

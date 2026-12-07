@@ -177,6 +177,35 @@ api:
   # ROC / PR 곡선에서 고를 기준점 수 (python -m src.models.curves). 예측 부도 건수를 로그 간격으로
   # 나눠 곡선이 빠르게 변하는 낮은 FPR 구간에 점을 더 둔다
   curve_points: 100
+  # 승인 후 관리 탭의 12개월 이용 기록 예시 (GET /lifecycle/presets, POST /lifecycle/review 입력).
+  # 1개월부터 순서대로. dpd: 0 제때 냄, 1 1~29일, 2 30~59일, 3 60~89일 연체. utilization: 승인 때
+  # 받은 한도 대비 월말 사용률. telecom_paid, utility_paid: 1 제때 냄, 0 미납. spending_consistency: 0~100.
+  # 설명용 입력값이며 실제 고객 기록이 아니다.
+  lifecycle_presets:
+    steady:
+      label: 성실 상환형
+      description: 연체와 미납 없이 한도의 20% 안팎을 꾸준히 사용
+      dpd:                  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      utilization:          [0.25, 0.24, 0.22, 0.22, 0.2, 0.2, 0.2, 0.18, 0.18, 0.18, 0.17, 0.17]
+      telecom_paid:         [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+      utility_paid:         [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+      spending_consistency: [82, 80, 83, 81, 80, 82, 84, 81, 82, 83, 80, 82]
+    average:
+      label: 보통형
+      description: 한 번 짧게 연체했고 통신비를 두 번 놓쳤으며 한도의 절반 정도를 사용
+      dpd:                  [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0]
+      utilization:          [0.4, 0.42, 0.45, 0.48, 0.5, 0.5, 0.52, 0.5, 0.5, 0.52, 0.53, 0.55]
+      telecom_paid:         [1, 1, 1, 0, 1, 1, 1, 1, 0, 1, 1, 1]
+      utility_paid:         [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+      spending_consistency: [70, 72, 68, 70, 65, 70, 72, 70, 68, 70, 71, 70]
+    worsening:
+      label: 악화형
+      description: 후반에 연체가 잦아지고 한도를 거의 다 쓰며 통신비와 공과금을 자주 놓침
+      dpd:                  [0, 0, 0, 0, 0, 1, 0, 1, 1, 2, 2, 2]
+      utilization:          [0.5, 0.55, 0.6, 0.62, 0.68, 0.72, 0.75, 0.8, 0.85, 0.9, 0.92, 0.95]
+      telecom_paid:         [1, 1, 1, 1, 0, 1, 0, 1, 0, 0, 1, 0]
+      utility_paid:         [1, 1, 1, 1, 1, 0, 1, 1, 0, 1, 0, 1]
+      spending_consistency: [65, 62, 60, 58, 55, 52, 50, 48, 45, 42, 40, 38]
 
 dashboard:
   # POST /recourse (DiCE 실시간 탐색) 요청의 응답 대기 시간 (초). 다른 요청은 10초

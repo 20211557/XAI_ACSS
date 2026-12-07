@@ -84,11 +84,16 @@ _REJECT_EXAMPLE = {
 }
 
 
+# 승인선 바로 위 (v2.0 모델 493점): 승인 후 관리에서 소액 한도로 시작하는 고객
+_SMALL_LINE_EXAMPLE = {**_REJECT_EXAMPLE, "customer_id": "C003456", "spending_consistency": 68.0}
+
+
 class CreditApplication(BaseModel):
     """고객 정보. 값이 없으면 null (학습 데이터 중앙값으로 대체)."""
 
     model_config = ConfigDict(
-        populate_by_name=True, json_schema_extra={"examples": [_APPROVE_EXAMPLE, _REJECT_EXAMPLE]}
+        populate_by_name=True,
+        json_schema_extra={"examples": [_APPROVE_EXAMPLE, _REJECT_EXAMPLE, _SMALL_LINE_EXAMPLE]},
     )
 
     customer_id: str | None = Field(None, examples=["C001234"])
@@ -757,3 +762,106 @@ class LifecycleSummaryResponse(BaseModel):
     source: str
     is_dummy: bool
     note: str
+
+
+# 고객 한 명의 승인 후 관리 (POST /lifecycle/review, GET /lifecycle/presets) ----------------
+
+
+class MonthRecord(BaseModel):
+    """승인 후 한 달의 이용 기록. 한도 사용률은 승인 때 받은 한도 대비 비율."""
+
+    dpd: int = Field(
+        ..., ge=0, le=3,
+        description="연체 단계: 0 제때 냄, 1 1~29일, 2 30~59일, 3 60~89일 "
+        "(90일 이상은 부도라 관찰 기간에 넣지 않는다)",
+    )
+    utilization: float = Field(..., ge=0, le=1, description="월말 한도 사용률 (0~1)")
+    telecom_paid: bool = Field(..., description="통신비를 제때 냈는지")
+    utility_paid: bool = Field(..., description="공과금을 제때 냈는지")
+    spending_consistency: float = Field(..., ge=0, le=100, description="소비 일관성 (0~100)")
+
+
+class MonthPreset(BaseModel):
+    key: str
+    label: str
+    description: str
+    months: list[MonthRecord]
+
+
+class LifecyclePresetsResponse(BaseModel):
+    observation_months: int = Field(..., description="재평가가 보는 개월 수")
+    presets: list[MonthPreset]
+
+
+class LifecycleReviewRequest(BaseModel):
+    application: CreditApplication = Field(
+        ..., description="심사할 고객 (POST /predict 와 같은 입력)"
+    )
+    months: list[MonthRecord] = Field(
+        ..., description="승인 후 1개월부터 순서대로 관찰 기간 개월 수만큼 (configs/lifecycle.yaml)"
+    )
+
+
+class ReviewReason(BaseModel):
+    feature: str = Field(..., description="B-score 입력 변수 (승인 당시 평가면 ascore_logodds)")
+    label: str
+    text_ko: str
+    text_en: str
+
+
+class ReviewGuidance(BaseModel):
+    goal: Literal["increase", "keep_increase", "restore"]
+    goal_label: str
+    target_score: int = Field(..., description="목표 등급의 최저 점수")
+    path_score: int = Field(..., description="경로가 노리는 점수 (목표 + 여유)")
+    achievable: bool = Field(..., description="안내 기간 안에 경로가 있는지")
+    horizon_months: int | None = Field(None, description="경로 기간 (개월). 경로가 없으면 None")
+    required_amount: float | None = Field(None, description="유지할 사용 잔액 상한 (만 원)")
+    current_amount: float = Field(..., description="최근 3개월 평균 사용 잔액 (만 원)")
+    keep_rate: float | None = Field(
+        None, description="B-score 를 다시 학습해도 경로가 목표를 넘는 비율 (재학습 모델 기준)"
+    )
+    message_ko: str
+    message_en: str
+
+
+class LifecycleReviewResponse(BaseModel):
+    model_config = ConfigDict(protected_namespaces=())
+
+    customer_id: str | None = None
+    credit_score: int = Field(..., description="신청 시점 점수 (A-score)")
+    approval_status: ApprovalStatus
+    default_probability: float
+    risk_grade: str
+    is_thin_filer: bool
+    scenario: str = Field(..., description="한도 구간 시나리오 (configs/lifecycle.yaml guidance)")
+    tier: Literal["standard", "small", "declined"]
+    tier_label: str
+    line: float = Field(..., description="승인 때 한도 (만 원). 거절이면 0")
+    annual_rate: float | None = Field(None, description="연 금리 가정. 거절이면 None")
+    reviewed: bool = Field(..., description="12개월 재평가를 했는지 (거절 고객은 하지 않음)")
+    observation_months: int
+    behavior: dict[str, float] = Field(
+        default_factory=dict, description="12개월 기록에서 만든 B-score 입력 (변수명 → 값)"
+    )
+    behavior_labels: dict[str, str] = Field(default_factory=dict)
+    b_score: int | None = Field(None, description="12개월 차 재평가 점수 (B-score)")
+    b_grade: str | None = None
+    b_default_probability: float | None = None
+    action: Literal["increase", "keep", "decrease", "suspend"] | None = None
+    action_label: str | None = None
+    new_tier: str | None = None
+    new_tier_label: str | None = None
+    new_line: float | None = Field(None, description="재평가 후 한도 (만 원)")
+    new_annual_rate: float | None = None
+    balance: float | None = Field(None, description="최근 3개월 평균 사용 잔액 (만 원)")
+    reasons: list[ReviewReason] = Field(
+        default_factory=list, description="평균 고객보다 B-score 를 가장 많이 낮춘 기록 (큰 순서)"
+    )
+    guidance: ReviewGuidance | None = Field(
+        None, description="다음 재평가를 위한 개선 안내. 일반 한도를 유지한 고객은 None"
+    )
+    model_version: str
+    bscore_model: str | None = Field(None, description="B-score 파일 (models/)")
+    note: str
+    timestamp: datetime
