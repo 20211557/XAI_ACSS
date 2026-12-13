@@ -20,6 +20,17 @@
 - **승인 후 관리 (B-score)**: 승인선 바로 위 회색 지대는 소액 한도로 승인하고, 12개월 이용 기록으로 재평가해 단계적 증액·유지·감액·정지를 정하며, 사유와 개선 방법을 안내한다 (이용 기록은 실제 카드 데이터 구조에 맞춘 시뮬레이션)
 - **서빙**: FastAPI(추론 API) + Streamlit(심사역 대시보드) + MLflow(실험 추적)
 
+## 최종 결과물
+
+| 결과물 | 위치 |
+| --- | --- |
+| 실험 리포트 (PDF, 70쪽) | [docs/experiment_report.pdf](docs/experiment_report.pdf) (영어: [docs/experiment_report_en.pdf](docs/experiment_report_en.pdf)). 요약, 실험 설계, 단계별 보고서 11개, 시스템 구현, 결론과 한계 |
+| 팀 위키 | [CSE4187 4무원](http://cscp2.sogang.ac.kr/CSE4187/index.php/4%EB%AC%B4%EC%9B%90) |
+| 시연 | `docker compose up --build` → 대시보드 http://localhost:8501, API http://localhost:8000/docs, MLflow http://localhost:5000 ([실행 방법](#실행-방법)) |
+| 배포 모델 | `models/xgboost_v2.0.joblib` (MLflow 등록 모델 `xai-credit-scoring@production`), 결과는 [모델 결과](#모델-결과-공식-테스트-세트-배포-모델-modelsxgboost_v20joblib) |
+| 단계별 보고서 | [보고서](#보고서) 표 (한국어·영어) |
+| 개발 이력 | [개발 이력](#개발-이력) (PR 20개) |
+
 ## 시스템 아키텍처
 
 ```mermaid
@@ -41,10 +52,9 @@ flowchart LR
 
 | 이름 | 역할 | 담당 |
 | --- | --- | --- |
-| 김원빈 | 데이터 · 모델링 | 데이터 로드·정제, 대안 데이터 시뮬레이터, 씬파일러 판정, 변수별 조치 가능성, 모델 비교·단조 제약 학습, PD → 점수 변환 |
-| 채민규 | XAI · 공정성 · 통계 | SHAP 해석·거절 사유, DiCE 경로·비용 함수, 공정성 검증·Bias Mitigation, ANOVA |
-| 윤제진 | MLOps · 서빙 | Docker 환경, MLflow 서버·Model Registry, FastAPI, Streamlit 대시보드 |
-| 이민지 | PM | 보고서, 발표, 회의록, 멘토 소통 |
+| 김원빈 | 데이터 · 모델링 | 데이터 로드·정제, 대안 데이터 시뮬레이터, 씬파일러 판정, 변수별 조치 가능성, 모델 비교·단조 제약 학습, PD → 점수 변환, 보고서 |
+| 채민규 | XAI · 공정성 · 통계 | SHAP 해석·거절 사유, DiCE 경로·비용 함수, 공정성 검증·Bias Mitigation, ANOVA, 회의록 |
+| 윤제진 | MLOps · 서빙 | Docker 환경, MLflow 서버·Model Registry, FastAPI, Streamlit 대시보드, 발표, 멘토 소통 |
 
 ## 실행 방법
 
@@ -323,7 +333,7 @@ XGBoost, 변수 21개, 불균형 처리 없음, 단조 제약 13개, **연령대
 ├── .github/                 # PR·이슈 템플릿, workflows/tests.yml (CI: PR 마다 pytest)
 ├── configs/                 # 설정 YAML (위 표)
 ├── data/                    # raw/ · processed/ (git 미추적, data/README.md 참고)
-├── docs/                    # 실험 리포트 (experiment_report.pdf)
+├── docs/                    # 실험 리포트 PDF (한·영) 와 원본 .md (빌드: notebooks/experiment_report.py)
 ├── mlflow_data/             # MLflow 서버 DB·아티팩트 (docker 볼륨, git 미추적)
 ├── mlflow_seed/             # MLflow 스냅샷 (처음 시작할 때 빈 mlflow_data/ 로 복사)
 ├── models/                  # 학습된 모델 ({algorithm}_v{version}.joblib, 예: xgboost_v2.0.joblib), B-score (bscore_xgboost_v2.0.joblib)
@@ -357,6 +367,7 @@ XGBoost, 변수 21개, 불균형 처리 없음, 단조 제약 13개, **연령대
 
 | 주제 | 보고서 |
 | --- | --- |
+| **최종 실험 리포트 (아래 보고서를 한 권으로)** | [docs/experiment_report.pdf](docs/experiment_report.pdf), 원본 [docs/experiment_report_ko.md](docs/experiment_report_ko.md) |
 | 데이터 정제와 씬파일러 정의 | [reports/data_report_ko.md](reports/data_report_ko.md) |
 | 탐색적 분석 | [reports/eda_report_ko.md](reports/eda_report_ko.md) |
 | 대체 데이터 시뮬레이터 | [reports/simulator_report_ko.md](reports/simulator_report_ko.md) |
@@ -372,9 +383,10 @@ XGBoost, 변수 21개, 불균형 처리 없음, 단조 제약 13개, **연령대
 | German Credit 보조 모델 | [reports/german_report_ko.md](reports/german_report_ko.md) |
 | 조치 가능성 표 | `reports/actionability_table_ko.xlsx` (YAML 에서 생성, 직접 수정 금지) |
 
-모든 보고서는 영어 버전(`_en`)도 있다. 최종 실험 리포트(PDF)는 `docs/experiment_report.pdf` 로 제출한다.
+모든 보고서는 영어 버전(`_en`)도 있다. 최종 실험 리포트(PDF)는 이 보고서들을 장으로 묶고 요약, 실험 설계, 시스템 구현, 결론을 더한 것이다.
+다시 만드는 방법은 `notebooks/experiment_report.py` 의 설명에 있다 (dev 컨테이너에서 그림 16~19와 HTML, 호스트 Chrome 으로 PDF).
 
-## 팀원 연계 (진행 중 과제)
+## 팀원 연계 (인계 기록과 남은 결정)
 
 **모두:** `data/processed/split.csv` (row_id, split) 가 train / validation / test 를 정한다. 기준점과 공정성 완화는 **validation** 에서 조정하고 **test** 에서 보고한다.
 
@@ -407,11 +419,43 @@ XGBoost, 변수 21개, 불균형 처리 없음, 단조 제약 13개, **연령대
 ## 협업 규칙
 
 - **브랜치**: `main` 은 항상 실행 가능한 상태로 유지하고, 작업은 `feat/<주제>`, `fix/<주제>`, `docs/<주제>` 브랜치에서 한다.
-- **이슈 → PR**: 작업마다 이슈를 만들고(`.github/ISSUE_TEMPLATE`), PR 본문에 `closes #이슈번호` 를 적어 연결한다.
+- **이슈 → PR**: 큰 작업은 이슈로 나눌 수 있다 (`.github/ISSUE_TEMPLATE`, PR 본문에 `closes #이슈번호`). 이번 프로젝트는 이슈 대신 PR 본문에 작업 내용과 검증 결과를 적었다.
 - **CI**: PR 마다 GitHub Actions 가 `pytest` 를 실행한다. 통과한 PR 만 `main` 에 병합한다.
 - **커밋 메시지**: `feat:`, `fix:`, `docs:`, `test:`, `refactor:`, `chore:`, `build:` 접두어를 사용한다.
 - **설정값**: 포트·경로·임계값은 `.env` 또는 `configs/*.yaml` 에 두고 코드에 하드코딩하지 않는다.
 - **문서**: README 와 `reports/*.md` 는 한국어·영어 두 버전을 두고 면책 조항을 넣는다 (`tests/test_docs.py` 가 검사).
+
+## 개발 이력
+
+모든 변경은 기능별 브랜치 → PR → CI 통과 → `main` 병합 순서로 들어갔다. PR 20개는 모두 병합되었다 (2026-12-07 기준, 열린 이슈 없음).
+
+<details>
+<summary>병합된 PR 20개</summary>
+
+| PR | 병합일 | 내용 |
+| --- | --- | --- |
+| [#1](https://github.com/20211557/XAI_ACSS/pull/1) | 2026-10-18 | 데이터·시뮬레이터·모델링 레포 (nextstep-modeling) 통합 |
+| [#2](https://github.com/20211557/XAI_ACSS/pull/2) | 2026-10-18 | 과제 명세 API 엔드포인트 7개와 대시보드 5개 탭 |
+| [#3](https://github.com/20211557/XAI_ACSS/pull/3) | 2026-10-20 | API·대시보드 main 반영, 팀원 연계 점검 수정 |
+| [#4](https://github.com/20211557/XAI_ACSS/pull/4) | 2026-10-20 | GitHub Actions CI (PR 마다 pytest) |
+| [#5](https://github.com/20211557/XAI_ACSS/pull/5) | 2026-10-20 | MLflow Model Registry 등록 (alias production / staging) |
+| [#6](https://github.com/20211557/XAI_ACSS/pull/6) | 2026-10-20 | Linux dev 컨테이너 재학습 산출물 (MLflow 서버, Model Registry) |
+| [#7](https://github.com/20211557/XAI_ACSS/pull/7) | 2026-10-30 | 공정성 지표·Bias Mitigation, ANOVA 검증 2 수정, SHAP 전역 그림과 XAI 리포트 |
+| [#8](https://github.com/20211557/XAI_ACSS/pull/8) | 2026-11-02 | MLflow 스냅샷 (새 clone 에서도 실험과 등록 모델 표시) |
+| [#9](https://github.com/20211557/XAI_ACSS/pull/9) | 2026-11-14 | SHAP Waterfall 이미지, 대시보드 Summary Plot, 실제 test ROC·PR 곡선 |
+| [#10](https://github.com/20211557/XAI_ACSS/pull/10) | 2026-11-16 | MLflow 메모리 절감, 포트를 이 PC 로 제한, API 의 MLflow 의존 제거 |
+| [#11](https://github.com/20211557/XAI_ACSS/pull/11) | 2026-11-23 | DiCE 기간별 승인 경로, Bias Mitigation 기준점 선택 수정 |
+| [#12](https://github.com/20211557/XAI_ACSS/pull/12) | 2026-11-23 | Registry 버전 stage 태그, MLflow UI 보는 법 |
+| [#13](https://github.com/20211557/XAI_ACSS/pull/13) | 2026-11-23 | 대시보드 Bias Mitigation 비교에 배포 모델 미적용 표시 |
+| [#14](https://github.com/20211557/XAI_ACSS/pull/14) | 2026-11-25 | DiCE 승인 경로를 API·대시보드에 연결 (설명, 승인 가능성) |
+| [#15](https://github.com/20211557/XAI_ACSS/pull/15) | 2026-11-29 | 보너스 Two-way ANOVA (세그먼트 × 피처 구성) |
+| [#16](https://github.com/20211557/XAI_ACSS/pull/16) | 2026-11-30 | 편향 완화 모델 재학습 v2.0 (연령대 가중치 재학습) |
+| [#17](https://github.com/20211557/XAI_ACSS/pull/17) | 2026-12-04 | MLflow 최종 실행 이름에 모델 버전 (v1.0, v2.0 구분) |
+| [#18](https://github.com/20211557/XAI_ACSS/pull/18) | 2026-12-06 | 승인 후 관리 (소액 승인, B-score 재평가, 사유·개선 안내) |
+| [#19](https://github.com/20211557/XAI_ACSS/pull/19) | 2026-12-06 | 승인 후 관리 요약 API 와 대시보드 탭 |
+| [#20](https://github.com/20211557/XAI_ACSS/pull/20) | 2026-12-07 | 고객별 승인 후 관리 (12개월 차 재평가) 와 대시보드 사이드바 메뉴 |
+
+</details>
 
 ## 진행 현황
 
@@ -444,11 +488,13 @@ XGBoost, 변수 21개, 불균형 처리 없음, 단조 제약 13개, **연령대
 - [x] 24. API ↔ 대시보드 연동 테스트
 - [x] 25. pytest 유닛 테스트 10개 이상 작성
 - [x] 26. docker-compose.yml 작성 및 통합 테스트 (API + Dashboard + MLflow)
-- [ ] 27. 실험 리포트(PDF) 20페이지 이상 작성
-- [ ] 28. README.md 완성, GitHub Issue/PR 정리, 최종 점검
+- [x] 27. 실험 리포트(PDF) 20페이지 이상 작성 · [docs/experiment_report.pdf](docs/experiment_report.pdf) (70쪽, 영어판 71쪽), `notebooks/experiment_report.py`
+- [x] 28. README.md 완성, GitHub Issue/PR 정리, 최종 점검 · [최종 결과물](#최종-결과물), [개발 이력](#개발-이력)
 
 </details>
 
 ## 데이터 출처
 
-German Credit: Hofmann, H. (1994). Statlog (German Credit Data) [Dataset]. UCI Machine Learning Repository. https://doi.org/10.24432/C5NC77 (CC BY 4.0). GMSC: Kaggle "Give Me Some Credit".
+- GMSC: Kaggle "Give Me Some Credit" (주 데이터, 재배포 금지이므로 각자 내려받음).
+- German Credit: Hofmann, H. (1994). Statlog (German Credit Data) [Dataset]. UCI Machine Learning Repository. https://doi.org/10.24432/C5NC77 (CC BY 4.0).
+- UCI Taiwan (승인 후 이용 기록 시뮬레이터 보정): Yeh, I-C. (2009). Default of Credit Card Clients [Dataset]. UCI Machine Learning Repository. https://doi.org/10.24432/C55S3H (CC BY 4.0).
