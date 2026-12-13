@@ -378,7 +378,7 @@ XGBoost, 변수 21개, 불균형 처리 없음, 단조 제약 13개, **연령대
 
 **모두:** `data/processed/split.csv` (row_id, split) 가 train / validation / test 를 정한다. 기준점과 공정성 완화는 **validation** 에서 조정하고 **test** 에서 보고한다.
 
-**체민규 (공정성, SHAP, DiCE, 비용 함수, ANOVA)**
+**채민규 (공정성, SHAP, DiCE, 비용 함수, ANOVA)**
 - `configs/actionability.yaml` 과 Excel: DiCE 가 바꿀 수 있는 변수(`dice_vary`), 방향, 단위, 허용 범위, 난이도, 단계당 개월. `spending_consistency` 의 단위, 난이도, 기간은 멘토 검토가 필요한 팀 가정이다.
 - 경로 목표: 점수 495 (`recourse_target_score`), 승인은 475 유지. 495 를 목표로 한 경로는 재학습해도 86.6% 가 승인을 유지한다 (v1.0: 90.8%).
 - **거절 사유:** 권장 불가 변수 (SHAP 1위·2위인 `regular_payment_count`, `app_login_frequency` 와 대출·신용한도 수, 부동산 담보대출 수), 불변 변수 (연령 등), 감소 불가 변수 (과거 연체 횟수) 는 조언이 아니라 "참고(변경 불가)" 로만 표시한다 (`configs/config.yaml` 의 `explainer.reference_only_classes`). 시간 의존 경로는 기다리는 기간으로 표현한다.

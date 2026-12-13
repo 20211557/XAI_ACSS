@@ -41,7 +41,7 @@ The dashboard image does not even install the ML libraries.
 | Name | Role | Responsibilities |
 | --- | --- | --- |
 | 김원빈 | Data, modeling | Data loading and cleaning, alternative-data simulator, thin-filer rule, per-variable actionability, model comparison and monotonic training, PD to score mapping |
-| 체민규 | XAI, fairness, statistics | SHAP and rejection reasons, DiCE recourse and cost function, fairness checks and bias mitigation, ANOVA |
+| 채민규 | XAI, fairness, statistics | SHAP and rejection reasons, DiCE recourse and cost function, fairness checks and bias mitigation, ANOVA |
 | 윤제진 | MLOps, serving | Docker environment, MLflow server and Model Registry, FastAPI, Streamlit dashboard |
 | TBD | | |
 
@@ -380,7 +380,7 @@ Every report also has a Korean version (`_ko`). The final experiment report (PDF
 
 **Everyone:** `data/processed/split.csv` (row_id, split) defines train / validation / test. Tune thresholds and fairness mitigation on **validation**; report them on **test**.
 
-**체민규 (fairness, SHAP, DiCE, cost function, ANOVA)**
+**채민규 (fairness, SHAP, DiCE, cost function, ANOVA)**
 - `configs/actionability.yaml` and the Excel files: which variables DiCE may vary (`dice_vary`), direction, step, bounds, difficulty, months per step. `spending_consistency`'s step, difficulty and duration are team assumptions that need mentor review.
 - Recourse target: score 495 (`recourse_target_score`); approval stays at 475. Paths aimed at 495 stay approved 86.6% of the time under retraining (v1.0: 90.8%).
 - **Rejection reasons:** the NOT_RECOMMENDED variables (`regular_payment_count`, `app_login_frequency`, which are SHAP #1 and #2, plus open credit lines and real estate loans), IMMUTABLE variables (age and others) and NON_DECREASING variables (past late payments) appear only under "reference (not changeable)", never as advice (`explainer.reference_only_classes` in `configs/config.yaml`). TIME_ONLY paths are phrased as waiting time.

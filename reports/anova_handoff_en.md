@@ -1,6 +1,6 @@
-# ANOVA Handoff (data for 체민규)
+# ANOVA Handoff (data for 채민규)
 
-> Educational use only. Not for real financial decisions. Wonbin provides the data; 체민규 runs every ANOVA.
+> Educational use only. Not for real financial decisions. Wonbin provides the data; 채민규 runs every ANOVA.
 
 **File:** `reports/cv_fold_auc.csv` (from `python -m src.models.train --stage compare`). One row per run × repeat × fold × segment: 27 runs × 5 repeats × 5 folds × 3 segments = 2,025 rows (`cv_repeats: 5` in `configs/train.yaml`).
 
