@@ -19,6 +19,17 @@ Team 4무원, Capstone Design II / Industry Project (CSE4187), Sogang University
 - **Post-approval management (B-score)**: the grey zone just above the cutoff gets a small line; after 12 months of use a behavior score decides step-up, keep, decrease or suspend, with reasons and guidance for the customer (account behavior simulated with the structure of real card data)
 - **Serving**: FastAPI (inference API) + Streamlit (reviewer dashboard) + MLflow (experiment tracking)
 
+## Final deliverables
+
+| Deliverable | Where |
+| --- | --- |
+| Experiment report (PDF, 71 pages) | [docs/experiment_report_en.pdf](docs/experiment_report_en.pdf) (Korean: [docs/experiment_report.pdf](docs/experiment_report.pdf)). Summary, experiment design, 11 stage reports, system implementation, conclusions and limits |
+| Team wiki | [CSE4187 4무원](http://cscp2.sogang.ac.kr/CSE4187/index.php/4%EB%AC%B4%EC%9B%90) |
+| Demo | `docker compose up --build` → dashboard http://localhost:8501, API http://localhost:8000/docs, MLflow http://localhost:5000 ([How to run](#how-to-run)) |
+| Shipped model | `models/xgboost_v2.0.joblib` (MLflow registered model `xai-credit-scoring@production`); results in [Model results](#model-results-official-test-set-shipped-model-modelsxgboost_v20joblib) |
+| Stage reports | [Reports](#reports) table (Korean and English) |
+| Development history | [Development history](#development-history) (20 PRs) |
+
 ## Architecture
 
 ```mermaid
@@ -41,9 +52,9 @@ The dashboard image does not even install the ML libraries.
 | Name | Role | Responsibilities |
 | --- | --- | --- |
 | 김원빈 | Data, modeling | Data loading and cleaning, alternative-data simulator, thin-filer rule, per-variable actionability, model comparison and monotonic training, PD to score mapping |
-| 체민규 | XAI, fairness, statistics | SHAP and rejection reasons, DiCE recourse and cost function, fairness checks and bias mitigation, ANOVA |
+| 채민규 | XAI, fairness, statistics | SHAP and rejection reasons, DiCE recourse and cost function, fairness checks and bias mitigation, ANOVA |
 | 윤제진 | MLOps, serving | Docker environment, MLflow server and Model Registry, FastAPI, Streamlit dashboard |
-| TBD | | |
+| 이민지 | PM | Reports, presentations, meeting notes, mentor contact |
 
 ## How to run
 
@@ -325,7 +336,7 @@ Copy `.env.example` to `.env`. Model and business settings live in `configs/*.ya
 ├── .github/                 # PR and issue templates, workflows/tests.yml (CI: pytest on every PR)
 ├── configs/                 # Settings YAML (table above)
 ├── data/                    # raw/ and processed/ (not committed, see data/README.md)
-├── docs/                    # Experiment report (experiment_report.pdf)
+├── docs/                    # Experiment report PDFs (KO, EN) and their .md sources (build: notebooks/experiment_report.py)
 ├── mlflow_data/             # MLflow server database and artifacts (docker volume, not committed)
 ├── mlflow_seed/             # MLflow snapshot (copied into an empty mlflow_data/ on first start)
 ├── models/                  # Trained models ({algorithm}_v{version}.joblib, e.g. xgboost_v2.0.joblib), B-score (bscore_xgboost_v2.0.joblib)
@@ -359,6 +370,7 @@ Copy `.env.example` to `.env`. Model and business settings live in `configs/*.ya
 
 | Topic | Report |
 | --- | --- |
+| **Final experiment report (all reports below in one volume)** | [docs/experiment_report_en.pdf](docs/experiment_report_en.pdf), source [docs/experiment_report_en.md](docs/experiment_report_en.md) |
 | Data cleaning and thin-filer definition | [reports/data_report_en.md](reports/data_report_en.md) |
 | EDA | [reports/eda_report_en.md](reports/eda_report_en.md) |
 | Alternative-data simulator | [reports/simulator_report_en.md](reports/simulator_report_en.md) |
@@ -374,9 +386,10 @@ Copy `.env.example` to `.env`. Model and business settings live in `configs/*.ya
 | German Credit secondary model | [reports/german_report_en.md](reports/german_report_en.md) |
 | Actionability table | `reports/actionability_table_en.xlsx` (generated from the YAML; never edit by hand) |
 
-Every report also has a Korean version (`_ko`). The final experiment report (PDF) goes in `docs/experiment_report.pdf`.
+Every report also has a Korean version (`_ko`). The final experiment report (PDF) collects these reports as chapters and adds a summary, the experiment design, the system implementation and conclusions.
+How to rebuild it is described in `notebooks/experiment_report.py` (figures 16 to 19 and HTML in the dev container, PDF with Chrome on the host).
 
-## Team handoff (open work)
+## Team handoff (record and open decisions)
 
 **Everyone:** `data/processed/split.csv` (row_id, split) defines train / validation / test. Tune thresholds and fairness mitigation on **validation**; report them on **test**.
 
@@ -409,11 +422,43 @@ Every report also has a Korean version (`_ko`). The final experiment report (PDF
 ## Collaboration rules
 
 - **Branches**: keep `main` runnable at all times; work on `feat/<topic>`, `fix/<topic>`, `docs/<topic>` branches.
-- **Issue → PR**: open an issue per task (`.github/ISSUE_TEMPLATE`) and link it with `closes #<issue>` in the PR body.
+- **Issue → PR**: larger work can be split into issues (`.github/ISSUE_TEMPLATE`, `closes #<issue>` in the PR body). In this project we wrote the work and its checks in the PR body instead of opening issues.
 - **CI**: GitHub Actions runs `pytest` on every PR. Merge into `main` only when it passes.
 - **Commit messages**: use the prefixes `feat:`, `fix:`, `docs:`, `test:`, `refactor:`, `chore:`, `build:`.
 - **Settings**: ports, paths and thresholds go in `.env` or `configs/*.yaml`, never hard-coded.
 - **Documents**: the README and `reports/*.md` exist in Korean and English and carry the disclaimer (`tests/test_docs.py` checks this).
+
+## Development history
+
+Every change went in as feature branch → PR → CI pass → merge into `main`. All 20 PRs are merged (as of 2026-12-07, no open issues).
+
+<details>
+<summary>The 20 merged PRs</summary>
+
+| PR | Merged | What |
+| --- | --- | --- |
+| [#1](https://github.com/20211557/XAI_ACSS/pull/1) | 2026-10-18 | Merge the data, simulator and modeling repo (nextstep-modeling) |
+| [#2](https://github.com/20211557/XAI_ACSS/pull/2) | 2026-10-18 | The 7 API endpoints of the spec and a 5-tab dashboard |
+| [#3](https://github.com/20211557/XAI_ACSS/pull/3) | 2026-10-20 | API and dashboard on main, fixes from the team handoff check |
+| [#4](https://github.com/20211557/XAI_ACSS/pull/4) | 2026-10-20 | GitHub Actions CI (pytest on every PR) |
+| [#5](https://github.com/20211557/XAI_ACSS/pull/5) | 2026-10-20 | MLflow Model Registry (alias production / staging) |
+| [#6](https://github.com/20211557/XAI_ACSS/pull/6) | 2026-10-20 | Retrained outputs from the Linux dev container (MLflow server, Model Registry) |
+| [#7](https://github.com/20211557/XAI_ACSS/pull/7) | 2026-10-30 | Fairness metrics and bias mitigation, ANOVA test 2 fix, global SHAP figures and XAI report |
+| [#8](https://github.com/20211557/XAI_ACSS/pull/8) | 2026-11-02 | MLflow snapshot (runs and registered model visible on a fresh clone) |
+| [#9](https://github.com/20211557/XAI_ACSS/pull/9) | 2026-11-14 | SHAP waterfall images, dashboard summary plot, real test ROC and PR curves |
+| [#10](https://github.com/20211557/XAI_ACSS/pull/10) | 2026-11-16 | Smaller MLflow memory, ports limited to this PC, no MLflow dependency in the API |
+| [#11](https://github.com/20211557/XAI_ACSS/pull/11) | 2026-11-23 | DiCE recourse by horizon, bias-mitigation threshold selection fix |
+| [#12](https://github.com/20211557/XAI_ACSS/pull/12) | 2026-11-23 | Stage tags on Registry versions, how to read the MLflow UI |
+| [#13](https://github.com/20211557/XAI_ACSS/pull/13) | 2026-11-23 | Dashboard bias-mitigation comparison marked as not applied to the shipped model |
+| [#14](https://github.com/20211557/XAI_ACSS/pull/14) | 2026-11-25 | DiCE recourse in the API and dashboard (explanations, approval chance) |
+| [#15](https://github.com/20211557/XAI_ACSS/pull/15) | 2026-11-29 | Bonus two-way ANOVA (segment × feature set) |
+| [#16](https://github.com/20211557/XAI_ACSS/pull/16) | 2026-11-30 | Bias-mitigated model v2.0 (age-band reweighting) |
+| [#17](https://github.com/20211557/XAI_ACSS/pull/17) | 2026-12-04 | Model version in the MLflow final run name (v1.0 vs. v2.0) |
+| [#18](https://github.com/20211557/XAI_ACSS/pull/18) | 2026-12-06 | Post-approval management (small lines, B-score review, reasons and guidance) |
+| [#19](https://github.com/20211557/XAI_ACSS/pull/19) | 2026-12-06 | Post-approval summary API and dashboard tab |
+| [#20](https://github.com/20211557/XAI_ACSS/pull/20) | 2026-12-07 | Per-customer post-approval review (month 12) and sidebar menu in the dashboard |
+
+</details>
 
 ## Progress
 
@@ -421,4 +466,6 @@ See the checklist in the [Korean README](README.md#진행-현황).
 
 ## Data credit
 
-German Credit: Hofmann, H. (1994). Statlog (German Credit Data) [Dataset]. UCI Machine Learning Repository. https://doi.org/10.24432/C5NC77 (CC BY 4.0). GMSC: Kaggle "Give Me Some Credit".
+- GMSC: Kaggle "Give Me Some Credit" (main data; not redistributable, so everyone downloads it).
+- German Credit: Hofmann, H. (1994). Statlog (German Credit Data) [Dataset]. UCI Machine Learning Repository. https://doi.org/10.24432/C5NC77 (CC BY 4.0).
+- UCI Taiwan (calibration of the post-approval usage simulator): Yeh, I-C. (2009). Default of Credit Card Clients [Dataset]. UCI Machine Learning Repository. https://doi.org/10.24432/C55S3H (CC BY 4.0).
