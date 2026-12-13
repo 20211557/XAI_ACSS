@@ -45,3 +45,6 @@ mlartifacts/
 Thumbs.db
 desktop.ini
 *.log
+
+# ----- 실험 리포트 빌드 중간 파일 (PDF 와 .md 원본만 추적, notebooks/experiment_report.py) -----
+docs/*.html

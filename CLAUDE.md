@@ -6,7 +6,7 @@
 - This is the team repo. It merges Wonbin's data / simulator / modeling repo (nextstep-modeling, history kept) into 윤제진's infrastructure (Docker Compose, MLflow server, FastAPI, Streamlit). README.md has run commands, layout and the team handoff.
 - Owners:
   - 김원빈: data loading, alternative-data simulator, actionability metadata, monotonic-constraint model training (sections below).
-  - 체민규 (fairness, SHAP, DiCE recourse, cost function, ANOVA): needs `configs/actionability.yaml` + trained model.
+  - 채민규 (fairness, SHAP, DiCE recourse, cost function, ANOVA): needs `configs/actionability.yaml` + trained model.
   - 윤제진 (MLflow registry, Docker Compose, FastAPI, Streamlit).
 - Environment: Python 3.12 (Docker images and local). Pinned versions in requirements.txt match the shipped model (scikit-learn 1.9.1, xgboost 3.4.1, MLflow 3.16); retrain if you change them.
 - The shipped model was retrained in the Linux dev container on 2026-10-20 (same test metrics as Wonbin's original macOS model). Its runs and the registered model `xai-credit-scoring@production` live on the compose MLflow server (`mlflow_data/`, not committed); a snapshot is committed as `mlflow_seed/` and copied into an empty `mlflow_data/` on first start. Refresh the snapshot after retraining (`tests/test_mlflow_seed.py` checks it against `reports/final_summary.json`). Native Windows XGBoost could not read the macOS model's stored `rng_state` ("input stream corrupted"); the current model is untested on native Windows. On Windows, train and test in the dev container and never commit a Windows-trained model.
@@ -34,7 +34,7 @@
 - Monotonic constraints: only from the `monotone` field in the YAML (13 constraints). Model output = probability of default.
 - Scoring: approval at score >= 475 (fixed rule, scoring.yaml); recourse target 495.
 - Model file: models/xgboost_v2.0.joblib (version in configs/train.yaml). v2.0 = v1.0 setup + age-band reweighting (team meeting 2026-11-26, fairness_reweighting in train.yaml); v1.0 kept as models/xgboost_v1.0.joblib and reports/final_summary_v1.0.json for the before/after comparison. MLflow: one experiment per algorithm + final + audit; MLFLOW_TRACKING_URI.
-- Open items for teammates: age-band EO gap: fixed in v2.0 by reweighting (0.121 -> 0.025); 체민규 reruns DiCE, fairness/mitigation (before = v1.0), SHAP, ANOVA on v2.0; recourse coverage at target 495 (체민규, DiCE done: src/explainer/recourse.py, reports/recourse_report_ko.md; v2.0: 12 months 87.3%, 18 months 89.98% (just under 90%), 24 months 90.5%; v1.0 was 87.9 / 91.2 / 91.8%; which horizon is official is a team decision); grey zone around 475 (team); Model Registry (윤제진, done: src/models/registry.py); ANOVA (체민규, done: reports/anova_report_ko.md; test 2 compares algorithms within combined features).
+- Open items for teammates: age-band EO gap: fixed in v2.0 by reweighting (0.121 -> 0.025); 채민규 reruns DiCE, fairness/mitigation (before = v1.0), SHAP, ANOVA on v2.0; recourse coverage at target 495 (채민규, DiCE done: src/explainer/recourse.py, reports/recourse_report_ko.md; v2.0: 12 months 87.3%, 18 months 89.98% (just under 90%), 24 months 90.5%; v1.0 was 87.9 / 91.2 / 91.8%; which horizon is official is a team decision); grey zone around 475 (team); Model Registry (윤제진, done: src/models/registry.py); ANOVA (채민규, done: reports/anova_report_ko.md; test 2 compares algorithms within combined features).
 
 ## Required targets (from the team charter)
 - AUC >= 0.78, KS >= 0.28, thin-filer AUC lift >= +0.03 (with vs. without alternative data), PSI < 0.1.
@@ -59,7 +59,7 @@ src/config.py    Settings from env/.env (ports, URLs, paths, MODEL_NAME/MODEL_VE
 src/data/        loader.py, preprocessor.py, simulator.py, features.py (thin-filer rules, feature lists),
                  actionability_table.py
 src/models/      train.py, evaluate.py, scoring.py, german.py, registry.py (Model Registry, alias production)
-src/explainer/, src/fairness/, src/statistics/   planned (체민규)
+src/explainer/, src/fairness/, src/statistics/   planned (채민규)
 src/api/, src/dashboard/                         FastAPI + Streamlit (윤제진); dashboard never loads models
 tests/
 models/          xgboost_v2.0.joblib (served by the API via MODEL_NAME/MODEL_VERSION), xgboost_v1.0.joblib (before mitigation)
