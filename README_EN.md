@@ -393,7 +393,7 @@ How to rebuild it is described in `notebooks/experiment_report.py` (figures 16 t
 
 **Everyone:** `data/processed/split.csv` (row_id, split) defines train / validation / test. Tune thresholds and fairness mitigation on **validation**; report them on **test**.
 
-**체민규 (fairness, SHAP, DiCE, cost function, ANOVA)**
+**채민규 (fairness, SHAP, DiCE, cost function, ANOVA)**
 - `configs/actionability.yaml` and the Excel files: which variables DiCE may vary (`dice_vary`), direction, step, bounds, difficulty, months per step. `spending_consistency`'s step, difficulty and duration are team assumptions that need mentor review.
 - Recourse target: score 495 (`recourse_target_score`); approval stays at 475. Paths aimed at 495 stay approved 86.6% of the time under retraining (v1.0: 90.8%).
 - **Rejection reasons:** the NOT_RECOMMENDED variables (`regular_payment_count`, `app_login_frequency`, which are SHAP #1 and #2, plus open credit lines and real estate loans), IMMUTABLE variables (age and others) and NON_DECREASING variables (past late payments) appear only under "reference (not changeable)", never as advice (`explainer.reference_only_classes` in `configs/config.yaml`). TIME_ONLY paths are phrased as waiting time.

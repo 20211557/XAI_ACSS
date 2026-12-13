@@ -43,8 +43,6 @@ DOCS = ROOT / "docs"
 REPO_URL = "https://github.com/20211557/XAI_ACSS/blob/main/"
 DISCLAIMER_WORDS = ("교육용", "교육 목적", "Educational use only", "educational purposes")
 PDF_NAMES = {"ko": "experiment_report.pdf", "en": "experiment_report_en.pdf"}
-# Team roster spelling in README.md; the stage reports use the old one
-NAME_FIXES = {"체민규": "채민규"}
 AQUA = "#1baf7a"  # categorical slot 3, as in notebooks/model_report.py
 
 TXT = {
@@ -369,8 +367,6 @@ def chapter(rel: str, lang: str, demote: bool = False) -> str:
         kept = first.replace(DROP[lang], "", 1)
         kept = re.sub(r"^>\s*", "> ", kept, count=1)
         text = rest if kept.strip("> \n") == "" else kept + "\n\n" + rest
-    for old, new in NAME_FIXES.items():
-        text = text.replace(old, new)
     stem = path.stem.rsplit("_", 1)[0]
     text = place_figures(text.strip(), stem, lang)
     if demote:  # a section inside a new chapter: "## " -> "### "
